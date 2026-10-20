@@ -26,7 +26,7 @@ Added for BMB:
 
 - **bmb-scripts** (this repository): `bids2hcp.sh`, `bids2seriesinfo.py` and the step scripts `bmb_*.sh` (see [Processing BMB Data](#processing-bmb-data))
 - **pyfix model trained on BMB HARP data** (`/usr/local/bmb-models/HARP.pyfix_model`): the ICA-FIX classifier `bmb_32_icafix.sh` uses
-- **[bcil](https://github.com/RIKEN-BCIL/bcil)** (commit `c4a5e52`): QC reports for HCP Pipelines (`hcppipe_qc`, `hcppipe_gqc`), run on the MATLAB Runtime
+- **[bcil](https://github.com/RIKEN-BCIL/bcil)**: QC reports for HCP Pipelines (`hcppipe_qc`, `hcppipe_gqc`), run on the MATLAB Runtime
 - **[boldlag](https://github.com/RIKEN-BCIL/HCPstyle-BOLDLagMappingAndCleaning)** v0.2.0: BOLD lag mapping and cleaning (in `/opt/venv`)
 - **R** 4.6 with ggplot2 and qcc, **jq** (used by bcil)
 - **[cuDIMOT](https://users.fmrib.ox.ac.uk/~moisesf/cudimot/)** NODDI-Watson (built with CUDA 12.8 for RTX 30/40/50 series, in `/usr/local/cudimot`): NODDI on the GPU, with the axial diffusivity at 1.7 × 10⁻³ mm²/s (white matter, the default) or 1.1 × 10⁻³ mm²/s (grey matter). **Needs an NVIDIA GPU**
