@@ -1,0 +1,6 @@
+
+# Appended by kytk/l4n-bmb (build/R/Rprofile.site).
+# ciftiTools calls Connectome Workbench's wb_command; the base image has it
+# here. ciftiTools reads this option and does not overwrite it on attach, so
+# users need no ciftiTools.setOption("wb_path", ...) of their own.
+options(ciftiTools_wb_path = "/usr/local/workbench/bin_linux64/wb_command")

@@ -2,7 +2,7 @@
 
 # Dockerfile for kytk/l4n-bmb
 # Author: K. Nemoto
-# Date: 18 Oct 2026
+# Date: 26 Nov 2026
 # Description: kytk/l4n-hcppipelines plus the tools for the Brain/MINDS Beyond
 #              (BMB, "International Brain") dataset. Everything HCP Pipelines
 #              needs (FreeSurfer, FSL, MCR, Workbench, HCPpipelines) comes from
@@ -19,6 +19,8 @@
 #   - bcil (RIKEN-BCIL): HCP Pipelines QC (hcppipe_qc / hcppipe_gqc), run on
 #     the base image's MATLAB Runtime R2022b (MATLAB_MODE=runtime)
 #   - R (CRAN, >= 4.3) with ggplot2, qcc, and jq: needed by bcil
+#   - ciftiTools (R) with Workbench's wb_command set as its wb_path
+#   - RStudio Desktop (build/packages/rstudio-*.deb) on that R
 #   - boldlag (RIKEN-BCIL/HCPstyle-BOLDLagMappingAndCleaning, Python port)
 #     in the base image's /opt/venv
 #   - cuDIMOT NODDI-Watson (GPU only), built from source with CUDA 12.8 for
@@ -43,7 +45,7 @@
 # The base is pinned to a dated tag, so that a rebuild of the base never
 # changes BMB results silently. 261004: HCPpipelines v6.0.0, octave removed,
 # Qt6 xcb libraries for wb_view.
-ARG BASE_TAG=261018
+ARG BASE_TAG=261124
 
 # bcil-builder: clone bcil at a fixed commit and drop what the image does not
 # need *before* COPY --from (deleting in a later layer does not shrink it).
@@ -105,11 +107,15 @@ FROM kytk/l4n-hcppipelines:${BASE_TAG}
 # - ggQC is not installed: it was archived on CRAN on 2025-06-13 and is gone
 #   from PPM. bcil's QC (hcppipe_gqc) plots with bcil_qcplot_qcc.R (qcc);
 #   only the standalone bin/bcil_qcplot.R, which no script calls, needs ggQC
-# - the last two Rscript calls make the build fail here, not at QC time, if a
-#   package or the PNG device is missing
+# - ciftiTools is not for bcil but for users' own CIFTI analysis in R. It
+#   calls Workbench's wb_command, whose path build/R/Rprofile.site (appended
+#   to the site Rprofile) sets for every user
+# - the last three Rscript calls make the build fail here, not at QC time, if
+#   a package, the wb_command path or the PNG device is missing
 ARG PPM_SNAPSHOT=2026-10-01
 ARG UBUNTU_MIRROR=
 RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
+    --mount=type=bind,source=build/R,target=/tmp/R \
     set -ex && \
     sh /tmp/apt-mirror.sh on && \
     apt-get update && \
@@ -121,9 +127,11 @@ RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     apt-get update && \
     apt-get install -y --no-install-recommends r-base-core && \
     Rscript -e 'options(HTTPUserAgent = sprintf("R/%s R (%s)", getRversion(), paste(getRversion(), R.version["platform"], R.version["arch"], R.version["os"]))); \
-                install.packages(c("ggplot2", "qcc"), \
+                install.packages(c("ggplot2", "qcc", "ciftiTools"), \
                   repos = "https://packagemanager.posit.co/cran/__linux__/jammy/'"$PPM_SNAPSHOT"'")' && \
-    Rscript -e 'for (p in c("ggplot2", "qcc")) library(p, character.only = TRUE)' && \
+    cat /tmp/R/Rprofile.site >> /etc/R/Rprofile.site && \
+    Rscript -e 'for (p in c("ggplot2", "qcc", "ciftiTools")) library(p, character.only = TRUE)' && \
+    Rscript -e 'library(ciftiTools); stopifnot(file.exists(ciftiTools.getOption("wb_path")))' && \
     Rscript -e 'f <- tempfile(fileext = ".png"); png(f); plot(1); dev.off(); stopifnot(file.size(f) > 0)' && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
@@ -149,6 +157,34 @@ RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     cp -r /tmp/octave/compat /usr/local/bmb-octave/ && \
     cat /tmp/octave/octaverc >> /usr/share/octave/site/m/startup/octaverc && \
     octave-cli -q --eval 'assert (exist ("read_avw") == 2 && exist ("endsWith") == 2 && endsWith ("aSTD", "STD"))'
+
+# RStudio Desktop, on the R installed above (build/packages, not in git).
+# apt resolves the .deb's dependencies (libclang-dev, libssl-dev, ...). Its
+# rstudio.desktop (Categories=Development) shows up in the Development menu.
+# RStudio (Electron) must run with --no-sandbox under a plain docker run:
+# Chromium's sandbox needs new PID/network namespaces, and Docker allows
+# neither route to them (its seccomp profile blocks user namespaces, and
+# without CAP_SYS_ADMIN even the setuid chrome-sandbox fails with "Failed to
+# move to new namespace"). So the .desktop entry (menu and file associations)
+# and /usr/bin/rstudio (a symlink from the postinst, replaced by a wrapper)
+# both add the flag. The container itself stays the isolation boundary.
+ARG RSTUDIO_DEB=rstudio-2026.10.1-239-amd64.deb
+RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
+    --mount=type=bind,source=build/packages/${RSTUDIO_DEB},target=/tmp/packages/${RSTUDIO_DEB} \
+    set -ex && \
+    sh /tmp/apt-mirror.sh on && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends /tmp/packages/${RSTUDIO_DEB} && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* && \
+    sh /tmp/apt-mirror.sh off && \
+    sed -i 's|^Exec=/usr/lib/rstudio/rstudio |Exec=/usr/lib/rstudio/rstudio --no-sandbox |' \
+      /usr/share/applications/rstudio.desktop && \
+    grep -q '^Exec=/usr/lib/rstudio/rstudio --no-sandbox ' /usr/share/applications/rstudio.desktop && \
+    rm /usr/bin/rstudio && \
+    printf '#!/bin/sh\nexec /usr/lib/rstudio/rstudio --no-sandbox "$@"\n' > /usr/bin/rstudio && \
+    chmod 755 /usr/bin/rstudio && \
+    test -x /usr/lib/rstudio/rstudio
 
 # bcil
 COPY --from=bcil-builder /usr/local/bcil/ /usr/local/bcil/
