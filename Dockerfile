@@ -36,6 +36,7 @@
 #     and an endsWith for Octave 6 on its path
 #   - Japanese input: fcitx5 + Mozc (Ctrl+Space). BMB only (the base image is
 #     also used outside Japan); the desktop session's LANG becomes en_US.UTF-8
+#     (LC_COLLATE=C), and Firefox does not offer to translate Japanese pages
 #
 # Optional Ubuntu mirror for apt during the build (build/apt/apt-mirror.sh,
 # the same script as in l4n-HCPpipelines): "auto", or one or more mirror URLs
@@ -246,6 +247,7 @@ RUN set -ex && \
 # The desktop session needs LANG (it ran in the C locale, where input methods
 # do not connect) and the *_IM_MODULE variables before any app starts, so
 # they are added to the base image's supervisord entry for xfce4-session.
+# LC_COLLATE=C keeps the C sort order (uppercase first) for scripts.
 # grep fails the build if the base's line ever changes.
 RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     set -ex && \
@@ -259,9 +261,13 @@ RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     sh /tmp/apt-mirror.sh off && \
     conf=/etc/supervisor/conf.d/supervisord.conf && \
     grep -qx 'environment=DISPLAY=:1,HOME=/home/brain' "$conf" && \
-    sed -i 's|^environment=DISPLAY=:1,HOME=/home/brain$|environment=DISPLAY=":1",HOME="/home/brain",LANG="en_US.UTF-8",GTK_IM_MODULE="fcitx",QT_IM_MODULE="fcitx",XMODIFIERS="@im=fcitx",SDL_IM_MODULE="fcitx"|' "$conf" && \
+    sed -i 's|^environment=DISPLAY=:1,HOME=/home/brain$|environment=DISPLAY=":1",HOME="/home/brain",LANG="en_US.UTF-8",LC_COLLATE="C",GTK_IM_MODULE="fcitx",QT_IM_MODULE="fcitx",XMODIFIERS="@im=fcitx",SDL_IM_MODULE="fcitx"|' "$conf" && \
     test "$(grep -c 'XMODIFIERS="@im=fcitx"' "$conf")" = 1
 COPY build/fcitx5/fcitx5.desktop /etc/xdg/autostart/fcitx5.desktop
 COPY --chown=brain:brain build/fcitx5/profile build/fcitx5/config /home/brain/.config/fcitx5/
+# Firefox: no "Translate this page?" for Japanese pages (the session's
+# en_US.UTF-8 makes Firefox offer it on every one). A default pref, so the
+# base image's policies.json stays as it is.
+COPY build/firefox/bmb-japanese.js /usr/lib/firefox/defaults/pref/bmb-japanese.js
 
 # The base image's CMD (startup.sh as root, then brain) is inherited.
