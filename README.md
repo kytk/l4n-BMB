@@ -286,18 +286,19 @@ docker build --progress=plain -t kytk/l4n-bmb:latest . 2>&1 | tee build.log
 
 To build on another tag of the base image, change `ARG BASE_TAG=...` in the `Dockerfile`. Keeping the tag in the `Dockerfile` records which base each version of this repository is built on.
 
-**Using an Ubuntu mirror (optional):** apt downloads from `archive.ubuntu.com` by default. A nearby mirror can be given with `UBUNTU_MIRROR`:
+**Using an Ubuntu mirror (optional):** apt downloads from `archive.ubuntu.com` by default. A nearby mirror can be given with `UBUNTU_MIRROR`. `auto` tries several mirrors in Japan in order and uses the first one that answers:
 
 ```bash
 docker build --progress=plain \
-  --build-arg UBUNTU_MIRROR=https://ftp.riken.jp/Linux/ubuntu \
+  --build-arg UBUNTU_MIRROR=auto \
   -t kytk/l4n-bmb:latest . 2>&1 | tee build.log
 ```
 
+- Mirrors of your own can be listed instead of `auto`, separated by spaces (`UBUNTU_MIRROR="https://a.example/ubuntu https://b.example/ubuntu"`); they are tried in order. If none answers, the build continues with `archive.ubuntu.com`
 - `https://` is recommended. On some networks (e.g. behind a caching proxy) HTTP downloads come back broken and apt stops with "Hash Sum mismatch"
 - The mirror is used only during the build; the image's `/etc/apt/sources.list` still points to `archive.ubuntu.com`
 - `security.ubuntu.com` is not replaced
-- Changing the value rebuilds the stages that use apt, so keep using the same mirror
+- Changing the value rebuilds the stages that use apt, so keep using the same value. Which mirror answered does not affect the cache
 
 ### Notes
 
@@ -590,18 +591,19 @@ docker build --progress=plain -t kytk/l4n-bmb:latest . 2>&1 | tee build.log
 
 土台のイメージの別のタグでビルドするときは、`Dockerfile` の `ARG BASE_TAG=...` を書き換えます。タグを `Dockerfile` に書いておくことで、このリポジトリの各版がどの土台でビルドされたかが残ります。
 
-**Ubuntu のミラーを使う（任意）：** apt は既定では `archive.ubuntu.com` から取得します。`UBUNTU_MIRROR` で近くのミラーを指定できます：
+**Ubuntu のミラーを使う（任意）：** apt は既定では `archive.ubuntu.com` から取得します。`UBUNTU_MIRROR` で近くのミラーを指定できます。`auto` にすると、国内のいくつかのミラーを順に試し、最初に応答したものを使います：
 
 ```bash
 docker build --progress=plain \
-  --build-arg UBUNTU_MIRROR=https://ftp.riken.jp/Linux/ubuntu \
+  --build-arg UBUNTU_MIRROR=auto \
   -t kytk/l4n-bmb:latest . 2>&1 | tee build.log
 ```
 
+- `auto` の代わりに、自分で選んだミラーを空白で区切って並べることもできます（`UBUNTU_MIRROR="https://a.example/ubuntu https://b.example/ubuntu"`）。先頭から順に試します。どれも応答しなければ `archive.ubuntu.com` のままビルドを続けます
 - `https://` を推奨します。ネットワークによっては（キャッシュするプロキシの内側など）HTTP で取得したファイルが壊れていて、apt が「Hash Sum mismatch」で止まります
 - ミラーを使うのはビルドの間だけです。イメージの `/etc/apt/sources.list` は `archive.ubuntu.com` のままです
 - `security.ubuntu.com` は置き換えません
-- 値を変えると apt を使うステージがビルドし直しになるので、同じミラーを使い続けてください
+- 値を変えると apt を使うステージがビルドし直しになるので、同じ値を使い続けてください。どのミラーに当たったかはキャッシュに影響しません
 
 ### 注意事項
 

@@ -1,0 +1,284 @@
+# ランチャーのテストチェックリスト
+
+## BMB 版で確認済み（2026-11-23、Linux、RTX 5060 Ti、ドライバ 580）
+
+`kytk/l4n-bmb:latest` にはまだ HEALTHCHECK がないため、HEALTHCHECK だけを
+足したテスト用イメージ（`FROM kytk/l4n-bmb:latest`）に向けた Linux 版のコピーで
+確認した。HEALTHCHECK を入れた土台で l4n-bmb を作り直したら、本物のイメージで
+もう一度確認する。
+
+- [x] `0_Check_Environment.sh`: `[GPU]` に GPU 名・ドライバ・Container Toolkit の版、
+      「コンテナから: 使えます」が出る。
+- [x] `2_Start_Lin4Neuro_GPU.sh`: GPU を確認 -> `--gpus all -e NVIDIA_DRIVER_CAPABILITIES=compute,utility`
+      付きで起動 -> healthy -> コンテナ内で `nvidia-smi -L` が GPU を表示。
+      `/dev/shm` は 4 GB。
+- [x] GPU 版の起動中に `2_Start_Lin4Neuro_CPU.sh`: 作り直さずに再接続し、
+      「起動しているのは GPU 版です」と切り替え方を案内する。
+- [x] GPU がコンテナから使えないとき（`--gpus device=99` にして再現）: 理由を説明し、
+      y で CPU 版として起動する（`DeviceRequests` なし、コンテナ内に `nvidia-smi` なし）。
+- [x] `3_Stop_Lin4Neuro.sh` で停止し、コンテナが残らない。
+- [x] クラウド同期フォルダの判定: パスに `Dropbox` を含む共有フォルダで警告が出る。
+- [x] `make_release.sh`（Linux 上）: 3 つのアーカイブができ、すべての検査を通る。
+      Windows の zip は中にフォルダがなく、`.bat` は Shift-JIS + CRLF、`README.txt` は
+      BOM 付き。tar.gz は 1 つのフォルダだけで、スクリプトは 755、拡張属性なし。
+      展開したランチャーのタイトルに版が出る。同じ日の 2 回目は `.2` になる。
+      `VERSION.txt` に ASCII 以外が入ると止まる（仮の URL に日本語を入れたときに確認）。
+      **Mac 上での実行はまだ**（`cp -X`、bsdtar、`xattr` の部分）。
+- [x] 6 つの `.ps1` がすべてパースできる（PowerShell 7 のパーサー）。CPU 版の
+      `docker run` の引数に空の要素が入らない。
+
+## GPU 版 - 実機が必要
+
+- [ ] **Windows**（NVIDIA GPU、WSL 2 バックエンド）: `0_Check_Environment` の `[GPU]` が
+      「コンテナから: 使えます」。`2_Start_Lin4Neuro_GPU` で起動し、デスクトップの
+      ターミナルで `nvidia-smi` と `find_cuda_exe eddy_cuda eddy_cpu`（`eddy_cuda` が出る）。
+- [ ] Windows、GPU なしの PC: `0_Check_Environment` は警告なし（「CPU 版を使ってください」）。
+      `2_Start_Lin4Neuro_GPU` はダイアログで理由を示し、「はい」で CPU 版として起動する。
+- [ ] Windows、Hyper-V バックエンド: Hyper-V が原因と表示される。
+- [ ] Windows、R570 より前のドライバ: 環境チェックで警告が出る。
+- [ ] `bmb_20_diffusion.sh --gpu` と cuDIMOT が GPU 版のコンテナで動く。
+- [ ] Linux、NVIDIA Container Toolkit なし: `nvidia-ctk` の手順が案内される。
+
+以下は ABiS 版から引き継いだ記録とチェックリスト（ファイル名は BMB 版に読み替えてある）。
+`2_Start_Lin4Neuro` は Windows と Linux では `2_Start_Lin4Neuro_GPU` / `_CPU` のこと。
+
+
+実施済みの自動チェックには `[auto]` を付けている。これらは Linux 上で macOS 専用の
+コマンドをスタブに置き換えて実行したもので、確認できているのはロジックと構文であり、
+実際のダイアログではない。それ以外はすべて実機での確認が必要。
+
+## 確認済み [auto]
+
+- 6 つの `.ps1` ファイルがすべてパースできる（PowerShell 7 のパーサー）。
+- Node.js 上での `docker_settings.js`: get、set、undo（元と同じ JSON に戻る）、
+  他のキーやネストしたキーが保持されること、不正な値は拒否されファイルが変更されない
+  こと。`osascript` / `docker` / `pgrep` / `sysctl` / `open` をスタブにした
+  `configure_docker.sh`（JSON は実際に編集）: 変更、元に戻す、キャンセル、
+  設定ファイルなし、Rosetta 有効、Virtualization framework オフ（Rosetta には
+  触れない）、Lin4Neuro 起動中（拒否）、Docker 未起動（再起動しない）。
+  `0_Check_Environment` が設定の行を出力すること。
+- 項目ごとに選ぶ形にした `configure_docker.sh`（2026-12-21、同じスタブ環境、Node.js で JSON を編集）:
+  おすすめ（メモリ・スワップ・Rosetta）を一括変更 → gRPC FUSE だけ追加
+  （`FileSharingTypeMac=grpcfuse`、`~/.bmb-docker-settings` に `FileSharingTypeMac=virtiofs` が追記）→
+  gRPC FUSE だけ元に戻す → キャンセル（変化なし）→ 全部元に戻す（保存ファイルが消え、設定の値が最初と一致）。
+  `test_share_folder`: exFAT でも止まらず、VirtioFS なら切り替えの案内、gRPC FUSE なら
+  「gRPC FUSE です」と出る。APFS では何も出ない。macOS 実機では未確認。
+- `.wslconfig` の編集（`common.ps1` の `Set-WslConfig` / `Restore-WslConfig` /
+  `Read-WslConfig` を Linux 上の PowerShell 7 で実行）: 新規作成とその取り消し
+  （ファイルが削除される）。`[boot]`、`[experimental]`、コメントアウトされたキー、
+  空白入りの `memory = 4GB`、重複した `memory=` 行を含む既存ファイル - 他の行は
+  保持され、重複はまとめられ、2 回目の実行では何も変わらず、元に戻すとバイト単位で
+  復元される。`[wsl2]` のない UTF-16 のファイルは読み込まれ、BOM なし UTF-8 で
+  書き直される。
+- macOS のスクリプトはすべて、macOS 標準の **bash 3.2** でパースできる。
+- すべての `.sh` で `shellcheck` の指摘なし。
+- `.bat` は Shift-JIS + CRLF、`.ps1` は BOM 付き UTF-8、`.command` と `.sh` は
+  BOM なし UTF-8 で実行ビットが立っている。
+- macOS のスクリプトを実行したとき日本語メッセージが正しく表示される
+  （Linux 上で UTF-8 で確認。Windows のコードページについては後述）。
+- 実イメージでの起動フロー: コンテナが起動し、HEALTHCHECK をポーリングし、
+  公開ポートで noVNC が応答し、共有フォルダが双方から読み書きできる
+  （`uid 1000` が `brain` と一致）。
+- 再接続: コンテナが既に動いている場合は何も作り直さず、ブラウザを開き直す。
+- 停止フロー: コンテナを停止・削除し、その後 Docker を終了するか尋ねる。
+- 何も動いていないときの停止: その旨を表示して正常終了する。
+- 環境チェック: レポートは色コードなしのプレーン ASCII で書かれる。Docker VM の
+  CPU / メモリ / ディスクとイメージの有無を検出する。
+- パスのチェック: 非 ASCII（例: `E:\脳画像\share`）とクラウドフォルダ
+  （`OneDrive`、`Dropbox` など）を検出する。単に "box" を含むだけのフォルダ名
+  （`Inbox`、`Sandbox`、`VirtualBox`）は検出しない。
+
+## 実機で確認済み（2026-09-23）
+
+- **Windows**: `0_Check_Environment`（エンコーディング修正後の `[WSL2]` セクション、
+  エンジン停止時に Docker Desktop を起動する動作を含む）と起動 / 停止フローが
+  意図どおり動く。日本語も正しく表示される。
+- **macOS（Intel）**: 同上（`.command` ランチャー経由）。
+- NTFS の外付けドライブ上の共有フォルダ: コンテナ**内で** `git clone`、`git pull`、
+  `git status` がすべて動くので、2025 年の回避策（git 用に別途 WSL を入れる）は
+  不要になった。
+
+以下はまだ確認が必要な項目。配布用 zip、Apple Silicon、あるいは意図的に壊した
+条件が必要なもの。
+
+## Windows - 実機が必要
+
+- [ ] 外付け SSD について `Get-Volume` が **NTFS** と報告し、exFAT のドライブは
+      再フォーマットを促すメッセージで拒否される。
+- [ ] `FolderBrowserDialog` が STA エラーなしで開く（PowerShell 5.1）。
+- [ ] 空白を含むパス（例: `E:\MRI Data\share`）が正しくマウントされる。
+- [ ] Edge が `--app` モード（タブバーなし）で開く。
+- [ ] `3_Stop_Lin4Neuro` から Docker Desktop を終了すると WSL2 VM が実際に止まる
+      （`wsl -l -v` で `docker-desktop` が Stopped と表示される）。現在はまず
+      `docker desktop stop`（Docker Desktop 4.37 以降）を試すので、インストール
+      されているバージョンにこのコマンドがあることを確認する。
+- [ ] RAM 8 GB または 12 GB、`.wslconfig` なしの PC での `4_Configure_WSL`:
+      memory 4 -> 4 / 6 -> 6 GB、swap 2 -> 8 / 3 -> 8 GB を提案し、ファイルを
+      書き込み、WSL と Docker Desktop を再起動し、その後 `docker info` が約 4 / 6 GB
+      と報告する。`0_Check_Environment` は RAM についてだけ警告し、Docker の
+      メモリについては警告しない。もう一度実行すると元に戻す選択肢だけが出て、
+      元に戻すとファイルが削除される。
+- [ ] 他の設定（例: `[boot] systemd=true`、`networkingMode=mirrored`）を含む既存の
+      `.wslconfig` で同じことをする: それらの設定は残り、元に戻すと
+      `.wslconfig.bmb-backup` からバイト単位で復元される。
+- [ ] デフォルト設定の 16 GB の PC: memory は 8 GB のまま、swap 4 -> 8 GB。
+      32 GB: 16 -> 24 GB。64 GB: memory は 32 GB のまま、swap 16 GB も維持され、
+      変更は提案されない。
+- [ ] Lin4Neuro 起動中は `4_Configure_WSL` が拒否し、`3_Stop_Lin4Neuro` を案内する。
+      Ubuntu の WSL ディストリビューションを開いている場合は再起動の警告が出て、
+      そのディストリビューションが停止される。
+- [ ] Docker Desktop が起動していなかったときの `4_Configure_WSL`: WSL はシャット
+      ダウンされ、Docker Desktop は起動**されない**。
+- [ ] Hyper-V バックエンド（Windows Pro、"Use WSL 2 based engine" オフ）:
+      スクリプトは Settings -> Resources -> Advanced を案内し、何も変更しない。
+- [ ] Windows PowerShell 5.1 での `0_Check_Environment` の `[WSL2]` セクション:
+      ディストリビューション名が正しく比較される（Docker 起動中は
+      `docker-desktop (running)`）。以前は 5.1 で `wsl -l -q` の出力先頭の BOM が
+      残っていた。ディストリビューションが 1 つもない場合は、文字化けした
+      メッセージではなく `none installed` と表示される。
+- [ ] `INSTALL_windows.md` の PowerShell ワンライナーをクリーンな PC の Windows
+      PowerShell 5.1 に貼り付けると、`%USERPROFILE%\bmb-2027-launcher-windows` が
+      作成されてエクスプローラーで開く。5 つの `.bat` がダブルクリックで
+      **SmartScreen や「ファイルを開く - セキュリティの警告」が出ずに**実行できる。
+      Windows 10 と Windows 11 で確認し、手元にあれば Smart App Control を有効に
+      した Windows 11 でも確認する。
+- [ ] インストールされたファイルに対して
+      `Get-Item ...\0_Check_Environment.bat -Stream *` を実行すると `:$DATA` だけが
+      表示され、`Zone.Identifier` がない。
+- [ ] ワンライナーをもう一度実行するとランチャーが上書きされ、
+      `bmb_check_result.txt` は残る。
+- [ ] URL が誤っている場合、ワンライナーは curl のエラーを表示し、エクスプローラーを
+      開か**ない**。
+- [ ] ユーザー名に日本語や空白を含む場合でも、ワンライナーと `.bat` が動く。
+- [ ] 代替手順: ブラウザでダウンロードした zip も「ブロックの解除」をすれば動く。
+- [ ] `bmb-2027-launcher-windows.zip` をエクスプローラーの「すべて展開」で展開すると、
+      5 つの `.bat` と `lib` を含む `bmb-2027-launcher-windows` フォルダが 1 つだけ
+      でき、その中に同名のフォルダが二重に**できない**。
+- [ ] `.bat` のウィンドウタイトルに日本語が正しく表示される（Shift-JIS + CP932）。
+- [ ] コンソールのコードページが 932 でない環境（例: 英語版 Windows）で確認する -
+      `.bat` の文字が化ける場合、影響するのは代替メッセージだけだが、wiki に
+      記載しておく。
+
+## macOS - 実機が必要
+
+- [ ] `INSTALL_macos.md` のワンライナーをクリーンな Mac のターミナルに貼り付けると、
+      `~/bmb-2027-launcher-macos` が作成されて Finder で開く。5 つの `.command` が
+      ダブルクリックで **Gatekeeper の確認なしに**実行できる（macOS 15 Sequoia 以降）。
+- [ ] ワンライナーをもう一度実行するとランチャーが上書きされ、
+      `bmb_check_result.txt` は残る。
+- [ ] 代替手順: Safari でダウンロードし Finder で展開した tar.gz はブロックされ、
+      `INSTALL_macos.md` にある `xattr -dr com.apple.quarantine` の行を実行すると
+      動く。
+- [ ] `/Volumes/...` 以下の外付けドライブ上のフォルダが中身ごとマウントされる
+      （Docker Desktop のファイル共有）。
+- [ ] exFAT（と NTFS、FAT32）の外付けドライブのフォルダを選ぶと止まらずに起動し、
+      ターミナルに「共有フォルダのドライブは exFAT 形式です」と、gRPC FUSE への
+      切り替えの案内が出る（gRPC FUSE に切り替え済みなら「gRPC FUSE です」）。
+      APFS と Mac OS 拡張のドライブ、内蔵ディスク（`~/`）のフォルダでは何も出ない。
+- [ ] `0_Check_Environment` の「[外付けドライブ]」に各ドライブの形式が出て、
+      exFAT のドライブには【注意】が付く。gRPC FUSE に切り替え済みなら【注意】ではなく
+      「共有フォルダに使えます」の行になる。
+- [ ] `4_Configure_Docker` の項目一覧（AppleScript の choose from list）で ⌘ クリックで
+      複数選べる。メモリ・スワップ・Rosetta は最初から選択済み、gRPC FUSE は未選択。
+      exFAT のドライブをつないでいると、gRPC FUSE の項目に「接続中: ...」と出る。
+- [ ] macOS 26.6 以降 + exFAT: gRPC FUSE だけを選ぶと `settings-store.json` の
+      `FileSharingTypeMac` が `grpcfuse` になり、Docker Desktop が再起動する。
+      Settings → General の表示も gRPC FUSE になる。その後 exFAT の共有フォルダで
+      `touch t; echo 1 > t` と `bet -B` が通る。BMB のステップ（`bmb_1x` など）を
+      1 つ流して、VirtioFS + APFS と比べた所要時間を記録する。
+- [ ] もう一度実行すると、変更した項目が「〜を元に戻す」として出る。1 つだけ選ぶと
+      その項目だけが戻り、ほかは変更されたまま。全部戻すと `~/.bmb-docker-settings` が消える。
+- [ ] 項目一覧で「キャンセル」、または何も選ばずに「次へ」で、何も変わらない。
+- [ ] Apple Silicon: イメージがエミュレーションで動く。
+      "Use Rosetta for x86_64/amd64 emulation" の有無で速度を記録する。
+- [ ] ダウンロード中ずっと `caffeinate` で Mac がスリープしない。
+- [ ] Chrome または Edge が `--app` モードで開く。どちらも入っていない場合は
+      Safari で普通に URL が開く。
+- [x] `osascript -l JavaScript lib/docker_settings.js get "<settings-store.json>"`
+      で値が表示される（2026-10-13、実機の Mac: MemoryMiB=8192、SwapMiB=1024、
+      UseVirtualizationFrameworkRosetta=true で、ファイルの内容と一致）。
+      実機での書き込み（`set`）は `4_Configure_Docker` 経由でまだ確認が必要。
+- [ ] Rosetta オフ・メモリがデフォルトの Apple Silicon Mac での
+      `4_Configure_Docker`: memory / swap / Rosetta の変更を提案し、Docker Desktop
+      を終了して書き込み、再起動する。Settings -> Resources と General に新しい値が
+      表示され、`docker info` がそのメモリを報告し、`0_Check_Environment` が警告
+      しなくなる。もう一度実行すると「〜を元に戻す」の選択肢が出て、全部戻すと GUI に
+      元の値が表示される。
+- [ ] `SwapMiB=4096` が受け付けられる（スライダーの最大値と想定）。8 GB の Mac で
+      `MemoryMiB=8192` が受け付けられる。
+- [ ] Intel Mac: Rosetta の行は出ず、memory / swap のみ。
+- [ ] Docker Desktop を新規インストールした Mac で、仮想ディスク上限の既定値
+      （`settings-store.json` の `DiskSizeMiB` と GUI の表示）を記録する。wiki
+      （02_2_macOS_Docker.md「Docker Desktop の設定」）に書いた
+      Settings -> Resources -> Advanced -> Virtual disk limit の場所と表記が
+      実際の画面と一致すること、100 GB に増やした後 `0_Check_Environment` の
+      「Docker が使えるディスク容量」が増えていることを確認する。
+- [ ] Lin4Neuro 起動中は `4_Configure_Docker` が拒否する。
+- [ ] 変更後に起動した Docker Desktop が編集したキーをリセットしない
+      （つまり、起動時に本当に `settings-store.json` を読んでいる）。
+- [ ] `3_Stop_Lin4Neuro` で「Docker Desktop を終了: はい」を選ぶと Docker Desktop が
+      終了し（`docker desktop stop`、だめなら
+      `osascript -e 'quit app id "com.docker.docker"'` にフォールバック）、
+      「まだ動いています」ではなく「終了しました」と表示される。
+
+## 5_Open_Terminal - 実機が必要
+
+- [ ] Lin4Neuro が起動していないとき: 「先に 2_Start_Lin4Neuro を実行」と出て終わる
+      (Docker が止まっているときも同じ)。
+- [ ] 起動中: プロンプトが `brain@...:~/share` で、`which recon-all fslmaths wb_command`
+      と `echo $HCPPIPEDIR` が desktop の端末と同じ結果になる。
+- [ ] `fsleyes &` の窓が noVNC のデスクトップに出る (`DISPLAY=:1`)。
+- [ ] GPU 版の起動中: シェルで `nvidia-smi` が GPU を表示する。
+- [ ] 同時に 2 つ開ける。`exit` で閉じても Lin4Neuro は止まらない。
+- [ ] シェルを開いたまま `3_Stop_Lin4Neuro`: シェルが終わり「Lin4Neuro が終了したため」と出る。
+- [x] Linux (Docker Engine 28): ウィンドウを閉じても (docker クライアントに SIGHUP)、
+      exec の `bash -l` とそのジョブはコンテナの中で動き続ける。nohup なしの
+      フォアグラウンドのジョブも、閉じたあとに約 10 MB 出力して最後まで終わった
+      (詰まらない)。nohup を付けたものももちろん残る。
+- [ ] 同じことを Docker Desktop (Windows / macOS) で確認する。
+- [ ] Windows Terminal がある Windows 10: wt の新しいウィンドウで開き、元のコンソールは閉じる。
+- [ ] Windows Terminal がない Windows 10 (conhost): そのまま動く。Tab 補完・色・
+      Ctrl+C・ウィンドウサイズの変更 (`tput cols`) が効く。
+- [ ] Windows: 日本語のファイル名 (`touch 日本語.txt; ls`) と日本語の出力が化けない
+      (`chcp 65001`)。
+- [ ] Windows: ランチャーのフォルダのパスに空白・日本語があっても wt 経由で起動できる。
+- [ ] macOS: Terminal.app で開き、`exit` のあと「このウィンドウは閉じてかまいません」と出る。
+
+## 両プラットフォーム共通
+
+- [ ] `2_Start_Lin4Neuro` を続けて 2 回実行する: 2 回目は 2 つ目のコンテナを作らず
+      再接続する。
+- [ ] 外部からコンテナを削除（`docker rm -f bmb`）してから再び起動する:
+      残骸が片付けられる。
+- [ ] ポート 6080 を別のプログラムで使用中にして起動する: エラーダイアログに
+      そのポートが示される。
+- [ ] 外付けドライブを選んだ後に取り外す: 空の共有フォルダができるのではなく、
+      失敗がはっきり報告される。
+- [ ] デスクトップ内でのチュートリアル全体のスモークテスト: FSLeyes、Freeview、
+      AlizaMS、SPM25、CONN、短い `recon-all -autorecon1`。
+- [ ] イメージが既にあり Docker Hub 側も変わっていない状態で `1_Download_Image`:
+      pull が実行され、結果は「イメージは最新版です」となり、削除の提案は出ない。
+- [ ] 同じタグで再ビルドしたイメージを push してから `1_Download_Image` を実行する:
+      変更されたレイヤーだけがダウンロードされ、前のビルドを削除するか尋ねられる。
+      1 回目は断り（`<none>` のイメージが残る）、次に承諾する（`docker images` に
+      表示されなくなる）。
+- [ ] 同じことを `2_Start_Lin4Neuro` 起動中に行う: 前のビルドの削除は失敗し、
+      先に Lin4Neuro を停止するようメッセージが出る。
+- [ ] ネットワークなし・イメージありの状態で `1_Download_Image`: メッセージは
+      「更新は確認できませんでしたが、イメージは〜にあります」、終了コードは 0 で、`2_Start_Lin4Neuro` は
+      引き続き動く。
+- [ ] Docker Desktop をちょうど 8 GB に設定する: `0_Check_Environment` は
+      「7.9 GB」（または VM が報告する値）と表示し、メモリについて警告**しない**。
+      7 GB ではまだ警告する。
+- [ ] ディスク使用量の実測（Windows と Mac のそれぞれ）: イメージがない状態から
+      `1_Download_Image` を実行し、実行前・ダウンロード中（最大時）・完了後の
+      本体ディスクの空きと `docker system df` を記録する。wiki の見積もり
+      （展開後約 38 GB + ダウンロード中の一時領域約 20 GB + Docker Desktop 約 3 GB）
+      と比べ、最大時でも `MinFreeDiskGB` / `MIN_FREE_DISK_GB`（100 GB）の範囲に
+      収まることを確認する。containerd image store（Docker Desktop 4.34 以降の
+      新規インストールの既定）を使っているかどうかもあわせて記録する
+      （`docker info` の Storage Driver / driver-type）。
+- [ ] RAM 64 GB の PC で `.wslconfig` なし（WSL の既定で約 31.3 GB）:
+      `0_Check_Environment` がメモリについて警告**しない**（以前は
+      「31.3 GB しかありません」と出ていた。判定は 8 GB 以上で OK、RAM 16 GB
+      未満の PC では `4_Configure_WSL` / `4_Configure_Docker` の目標値以上で OK）。

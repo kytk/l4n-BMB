@@ -1,0 +1,9 @@
+[Desktop Entry]
+# The fcitx5 package on jammy ships no autostart entry; start the input
+# method with the XFCE session so it is ready before any app opens.
+Type=Application
+Name=Fcitx 5
+Exec=/usr/bin/fcitx5 -d
+Icon=fcitx
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications

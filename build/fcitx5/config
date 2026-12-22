@@ -1,0 +1,9 @@
+# Only the hotkeys are set here; fcitx5 uses its defaults for the rest.
+# Every window starts in English input (keyboard-us); these keys switch
+# to Japanese (Mozc) and back. Ctrl+Space is taken by macOS for its own
+# input sources, so Ctrl+Shift+Space is offered as well; the keyboard icon
+# in the panel always works with the mouse.
+[Hotkey/TriggerKeys]
+0=Control+space
+1=Control+Shift+space
+2=Zenkaku_Hankaku

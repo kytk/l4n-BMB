@@ -2,7 +2,7 @@
 
 # Dockerfile for kytk/l4n-bmb
 # Author: K. Nemoto
-# Date: 26 Nov 2026
+# Date: 19 Dec 2026
 # Description: kytk/l4n-hcppipelines plus the tools for the Brain/MINDS Beyond
 #              (BMB, "International Brain") dataset. Everything HCP Pipelines
 #              needs (FreeSurfer, FSL, MCR, Workbench, HCPpipelines) comes from
@@ -10,9 +10,10 @@
 #
 # Build:
 #   docker build --progress=plain -t kytk/l4n-bmb:latest . 2>&1 | tee build.log
-# With an Ubuntu mirror for apt (optional; https:// recommended):
+# With an Ubuntu mirror for apt (optional; "auto" tries mirrors in Japan in
+# order and uses the first that answers; see build/apt/apt-mirror.sh):
 #   docker build --progress=plain \
-#     --build-arg UBUNTU_MIRROR=https://ftp.riken.jp/Linux/ubuntu \
+#     --build-arg UBUNTU_MIRROR=auto \
 #     -t kytk/l4n-bmb:latest . 2>&1 | tee build.log
 #
 # Added on top of the base:
@@ -33,11 +34,16 @@
 #   - the pyfix model trained on BMB HARP data, used by bmb_32_icafix.sh
 #   - Octave (jammy's 6.4) for bmb_36_fmristats.sh, with FSL's etc/matlab
 #     and an endsWith for Octave 6 on its path
+#   - Japanese input: fcitx5 + Mozc (Ctrl+Space). BMB only (the base image is
+#     also used outside Japan); the desktop session's LANG becomes en_US.UTF-8
 #
 # Optional Ubuntu mirror for apt during the build (build/apt/apt-mirror.sh,
-# the same script as in l4n-HCPpipelines), e.g.
-#   docker build --build-arg UBUNTU_MIRROR=https://ftp.riken.jp/Linux/ubuntu ...
-# Empty (the default) keeps archive.ubuntu.com. https:// keeps HTTP caches on
+# the same script as in l4n-HCPpipelines): "auto", or one or more mirror URLs
+# separated by spaces, tried in order, e.g.
+#   docker build --build-arg UBUNTU_MIRROR=auto ...
+# Empty (the default) keeps archive.ubuntu.com, and so does a build where no
+# mirror answers. Which mirror answered does not affect the cache, only the
+# value does. https:// keeps HTTP caches on
 # the way out of the build (some networks return broken files over HTTP,
 # which apt reports as "Hash Sum mismatch"). The final image's sources.list
 # is restored, so it ships with archive.ubuntu.com like the base image.
@@ -45,7 +51,7 @@
 # The base is pinned to a dated tag, so that a rebuild of the base never
 # changes BMB results silently. 261004: HCPpipelines v6.0.0, octave removed,
 # Qt6 xcb libraries for wb_view.
-ARG BASE_TAG=261124
+ARG BASE_TAG=261222
 
 # bcil-builder: clone bcil at a fixed commit and drop what the image does not
 # need *before* COPY --from (deleting in a later layer does not shrink it).
@@ -231,5 +237,31 @@ RUN set -ex && \
       cat /tmp/bash_aliases_bmb >> "$f"; \
     done && \
     rm /tmp/bash_aliases_bmb
+
+# Japanese input (BMB only; the base image is also used outside Japan):
+# fcitx5 + Mozc with the GTK and Qt5 frontends (jammy has no Qt6 frontend).
+# Windows start in English input; Ctrl+Space (or Ctrl+Shift+Space,
+# Zenkaku/Hankaku, or the panel icon) switches to Japanese. The same setup
+# as docker-abis-2027 (noble), adapted to jammy.
+# The desktop session needs LANG (it ran in the C locale, where input methods
+# do not connect) and the *_IM_MODULE variables before any app starts, so
+# they are added to the base image's supervisord entry for xfce4-session.
+# grep fails the build if the base's line ever changes.
+RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
+    set -ex && \
+    sh /tmp/apt-mirror.sh on && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+      fcitx5 fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 \
+      fcitx5-frontend-qt5 && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* && \
+    sh /tmp/apt-mirror.sh off && \
+    conf=/etc/supervisor/conf.d/supervisord.conf && \
+    grep -qx 'environment=DISPLAY=:1,HOME=/home/brain' "$conf" && \
+    sed -i 's|^environment=DISPLAY=:1,HOME=/home/brain$|environment=DISPLAY=":1",HOME="/home/brain",LANG="en_US.UTF-8",GTK_IM_MODULE="fcitx",QT_IM_MODULE="fcitx",XMODIFIERS="@im=fcitx",SDL_IM_MODULE="fcitx"|' "$conf" && \
+    test "$(grep -c 'XMODIFIERS="@im=fcitx"' "$conf")" = 1
+COPY build/fcitx5/fcitx5.desktop /etc/xdg/autostart/fcitx5.desktop
+COPY --chown=brain:brain build/fcitx5/profile build/fcitx5/config /home/brain/.config/fcitx5/
 
 # The base image's CMD (startup.sh as root, then brain) is inherited.
