@@ -164,7 +164,7 @@ docker run \
   kytk/l4n-bmb:latest
 ```
 
-Default resolution: 1920x1080x24. The value must be `WIDTHxHEIGHTxDEPTH` (depth 8, 16, 24 or 32); anything else falls back to the default (see `docker logs`).
+Default resolution: 1920x1080x24. The value must be `WIDTHxHEIGHTxDEPTH` (depth 16, 24 or 32; 8 is replaced with 24); anything else falls back to the default (see `docker logs`).
 
 ### Using an NVIDIA GPU
 
@@ -404,7 +404,7 @@ docker run \
   kytk/l4n-bmb:latest
 ```
 
-デフォルト解像度: 1920x1080x24。値は `幅x高さx色深度`（色深度は 8, 16, 24, 32 のいずれか）の形式で指定してください。それ以外の値の場合はデフォルトが使われます（`docker logs` で確認できます）。
+デフォルト解像度: 1920x1080x24。値は `幅x高さx色深度`（色深度は 16, 24, 32 のいずれか。8 は 24 に置き換えられます）の形式で指定してください。それ以外の値の場合はデフォルトが使われます（`docker logs` で確認できます）。
 
 ### NVIDIA GPU を使う
 
@@ -497,7 +497,7 @@ Ubuntu のパッケージを近くのミラーから取得するには、`--buil
 ### Container Details
 - Base image: `kytk/l4n-hcppipelines:261004` (Ubuntu 22.04 LTS)
 - Desktop environment: XFCE4
-- VNC server: x11vnc
+- VNC server: TigerVNC (Xvnc), with noVNC 1.3.0
 - Web interface: noVNC
 - Default user: brain (non-root)
 - Default resolution: 1920x1080x24 (customizable via RESOLUTION environment variable)

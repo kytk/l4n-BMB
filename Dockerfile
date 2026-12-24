@@ -2,7 +2,7 @@
 
 # Dockerfile for kytk/l4n-bmb
 # Author: K. Nemoto
-# Date: 19 Dec 2026
+# Date: 25 Dec 2026
 # Description: kytk/l4n-hcppipelines plus the tools for the Brain/MINDS Beyond
 #              (BMB, "International Brain") dataset. Everything HCP Pipelines
 #              needs (FreeSurfer, FSL, MCR, Workbench, HCPpipelines) comes from
@@ -38,6 +38,8 @@
 #     for macOS), also on Apple Silicon. BMB only (the base image is
 #     also used outside Japan); the desktop session's LANG becomes en_US.UTF-8
 #     (LC_COLLATE=C), and Firefox does not offer to translate Japanese pages
+#   - Japanese copy and paste through the noVNC clipboard: TigerVNC's Xvnc and
+#     noVNC 1.3.0 instead of the base image's Xvfb + x11vnc and noVNC 1.0.0
 #
 # Optional Ubuntu mirror for apt during the build (build/apt/apt-mirror.sh,
 # the same script as in l4n-HCPpipelines): "auto", or one or more mirror URLs
@@ -261,25 +263,20 @@ RUN set -ex && \
 # fcitx5-config-qt is the settings window behind "Configure" in the panel
 # menu (without it, only the folder ~/.config/fcitx5 opens). The same setup
 # as docker-abis-2027 (noble), adapted to jammy.
-# The desktop session needs LANG (it ran in the C locale, where input methods
-# do not connect) and the *_IM_MODULE variables before any app starts, so
-# they are added to the base image's supervisord entry for xfce4-session.
-# LC_COLLATE=C keeps the C sort order (uppercase first) for scripts.
-# grep fails the build if the base's line ever changes.
+# The session's LANG and *_IM_MODULE variables are in build/vnc/supervisord.conf.
+# Contents-deb off (here and below): apt-file, in the base image, makes every
+# apt-get update fetch the Contents indexes too, several hundred MB unused here.
 RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     set -ex && \
     sh /tmp/apt-mirror.sh on && \
-    apt-get update && \
+    apt-get -o Acquire::IndexTargets::deb::Contents-deb::DefaultEnabled=false \
+      -o Acquire::IndexTargets::deb::Contents-deb-legacy::DefaultEnabled=false update && \
     apt-get install -y --no-install-recommends \
       fcitx5 fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 \
       fcitx5-frontend-qt5 fcitx5-config-qt && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
-    sh /tmp/apt-mirror.sh off && \
-    conf=/etc/supervisor/conf.d/supervisord.conf && \
-    grep -qx 'environment=DISPLAY=:1,HOME=/home/brain' "$conf" && \
-    sed -i 's|^environment=DISPLAY=:1,HOME=/home/brain$|environment=DISPLAY=":1",HOME="/home/brain",LANG="en_US.UTF-8",LC_COLLATE="C",GTK_IM_MODULE="fcitx",QT_IM_MODULE="fcitx",XMODIFIERS="@im=fcitx",SDL_IM_MODULE="fcitx"|' "$conf" && \
-    test "$(grep -c 'XMODIFIERS="@im=fcitx"' "$conf")" = 1
+    sh /tmp/apt-mirror.sh off
 # Without this Mozc does not work on Apple Silicon Macs (the reason is in the
 # .c file); fcitx5.desktop preloads it into fcitx5.
 COPY --from=shim-builder /mozc-exe-shim.so /usr/local/lib/mozc-exe-shim.so
@@ -289,5 +286,47 @@ COPY --chown=brain:brain build/fcitx5/profile build/fcitx5/config /home/brain/.c
 # en_US.UTF-8 makes Firefox offer it on every one). A default pref, so the
 # base image's policies.json stays as it is.
 COPY build/firefox/bmb-japanese.js /usr/lib/firefox/defaults/pref/bmb-japanese.js
+
+# Japanese (UTF-8) copy and paste through the noVNC clipboard (BMB only, like
+# the Japanese input). Both ends have to support the Extended Clipboard:
+# - server: TigerVNC's Xvnc replaces Xvfb + x11vnc (x11vnc is Latin-1 only)
+# - client: noVNC >= 1.2; jammy has 1.0.0, so 1.3.0 (the version in
+#   docker-abis-2027) comes from GitHub into /usr/local/share/novnc
+# The base's Xvfb, x11vnc and noVNC stay installed but unused: removing them
+# here would not shrink the image.
+# build/vnc/supervisord.conf replaces the base's file as a whole. If sha256sum
+# stops the build after a BASE_TAG change, merge what changed in the base's
+# file into ours, then update BASE_SUPERVISORD_SHA256.
+# XFCE keeps the wallpaper per monitor name, which is VNC-0 instead of Xvfb's
+# "screen".
+ARG NOVNC_VERSION=1.3.0
+ARG NOVNC_SHA256=ee8f91514c9ce9f4054d132f5f97167ee87d9faa6630379267e569d789290336
+ARG BASE_SUPERVISORD_SHA256=8cbe97a2cda7a6e0eb3cd3e563de928da53d0acc05e35867dafd3715d4a03284
+RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
+    --mount=type=bind,source=build/vnc/patch-novnc.py,target=/tmp/patch-novnc.py \
+    set -ex && \
+    echo "$BASE_SUPERVISORD_SHA256  /etc/supervisor/conf.d/supervisord.conf" | sha256sum -c - && \
+    sh /tmp/apt-mirror.sh on && \
+    apt-get -o Acquire::IndexTargets::deb::Contents-deb::DefaultEnabled=false \
+      -o Acquire::IndexTargets::deb::Contents-deb-legacy::DefaultEnabled=false update && \
+    apt-get install -y --no-install-recommends tigervnc-standalone-server && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* && \
+    sh /tmp/apt-mirror.sh off && \
+    test -x /usr/bin/Xtigervnc && \
+    wget -qO /tmp/novnc.tar.gz "https://github.com/novnc/noVNC/archive/refs/tags/v${NOVNC_VERSION}.tar.gz" && \
+    echo "$NOVNC_SHA256  /tmp/novnc.tar.gz" | sha256sum -c - && \
+    mkdir -p /usr/local/share/novnc && \
+    tar xzf /tmp/novnc.tar.gz -C /usr/local/share/novnc --strip-components=1 --no-same-owner && \
+    rm /tmp/novnc.tar.gz && \
+    cd /usr/local/share/novnc && \
+    rm -rf docs tests snap utils po karma.conf.js && \
+    python3 /tmp/patch-novnc.py /usr/local/share/novnc && \
+    desktop=/home/brain/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml && \
+    grep -q '"monitorscreen"' "$desktop" && \
+    sed -i 's|"monitorscreen"|"monitorVNC-0"|' "$desktop" && \
+    chown brain:brain "$desktop"
+COPY --chmod=755 build/vnc/start-xvnc.sh /usr/local/bin/start-xvnc.sh
+COPY build/vnc/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # The base image's CMD (startup.sh as root, then brain) is inherited.

@@ -218,11 +218,15 @@ docker run \
   kytk/l4n-bmb:latest
 ```
 
-Default resolution: 1920x1080x24. The value must be `WIDTHxHEIGHTxDEPTH` (depth 8, 16, 24 or 32); anything else falls back to the default (see `docker logs`).
+Default resolution: 1920x1080x24. The value must be `WIDTHxHEIGHTxDEPTH` (depth 16, 24 or 32; 8 is replaced with 24); anything else falls back to the default (see `docker logs`).
 
 ### Japanese Input
 
 Press Ctrl+Space, or press Ctrl and Shift together and release them, to switch between English and Japanese (Mozc). On macOS use Ctrl+Shift, because Ctrl+Space does not reach the container.
+
+### Copy and Paste
+
+To paste text from your computer into the container, open the panel on the left edge of the noVNC screen, click the clipboard icon and paste the text into the box; then paste inside the container (Ctrl+V, or Ctrl+Shift+V in the terminal). Text copied inside the container appears in the same box. Japanese text works in both directions.
 
 ### Using an NVIDIA GPU
 
@@ -527,11 +531,15 @@ docker run \
   kytk/l4n-bmb:latest
 ```
 
-デフォルト解像度: 1920x1080x24。値は `幅x高さx色深度`（色深度は 8, 16, 24, 32 のいずれか）の形式で指定してください。それ以外の値の場合はデフォルトが使われます（`docker logs` で確認できます）。
+デフォルト解像度: 1920x1080x24。値は `幅x高さx色深度`（色深度は 16, 24, 32 のいずれか。8 は 24 に置き換えられます）の形式で指定してください。それ以外の値の場合はデフォルトが使われます（`docker logs` で確認できます）。
 
 ### 日本語入力
 
 Ctrl+Space、または Ctrl と Shift を同時に押して離すと、英語と日本語（Mozc）が切り替わります。macOS では Ctrl+Space がコンテナに届かないため、Ctrl+Shift を使ってください。
+
+### コピー＆ペースト
+
+手元の PC の文字をコンテナに貼り付けるには、noVNC の画面の左端のパネルを開き、クリップボードのアイコンをクリックして、欄に文字を貼り付けます。そのあとコンテナの中で貼り付けてください（Ctrl+V、端末では Ctrl+Shift+V）。コンテナの中でコピーした文字は同じ欄に表示されます。どちらの向きでも日本語を使えます。
 
 ### NVIDIA GPU を使う
 
