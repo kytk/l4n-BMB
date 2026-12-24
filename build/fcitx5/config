@@ -1,9 +1,19 @@
 # Only the hotkeys are set here; fcitx5 uses its defaults for the rest.
 # Every window starts in English input (keyboard-us); these keys switch
-# to Japanese (Mozc) and back. Ctrl+Space is taken by macOS for its own
-# input sources, so Ctrl+Shift+Space is offered as well; the keyboard icon
-# in the panel always works with the mouse.
+# to Japanese (Mozc) and back.
+# - Control+space, Zenkaku_Hankaku: the usual keys (Linux and Windows hosts).
+# - Control+Shift+space: kept as an alternative.
+# - Control+Shift_L / Shift+Control_L: press Ctrl and Shift together and
+#   release them without any other key (either order). Added for macOS: in
+#   Safari and Chrome on a Mac, Space never reaches the container while Ctrl
+#   is held (even with the macOS input-source shortcut turned off), but Ctrl
+#   and Shift on their own do. A shortcut such as Ctrl+Shift+C or Ctrl+Shift+Z
+#   does not switch, because another key is pressed in between.
+# The panel's keyboard icon does not switch on left-click; its right-click
+# menu lists the input methods.
 [Hotkey/TriggerKeys]
 0=Control+space
 1=Control+Shift+space
 2=Zenkaku_Hankaku
+3=Control+Shift_L
+4=Shift+Control_L

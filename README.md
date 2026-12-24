@@ -220,6 +220,10 @@ docker run \
 
 Default resolution: 1920x1080x24. The value must be `WIDTHxHEIGHTxDEPTH` (depth 8, 16, 24 or 32); anything else falls back to the default (see `docker logs`).
 
+### Japanese Input
+
+Press Ctrl+Space, or press Ctrl and Shift together and release them, to switch between English and Japanese (Mozc). On macOS use Ctrl+Shift, because Ctrl+Space does not reach the container.
+
 ### Using an NVIDIA GPU
 
 The FSL CUDA programs (`eddy_cuda`, `bedpostx_gpu`, `xfibres_gpu`, `probtrackx2_gpu`, `mmorf_cuda`) and cuDIMOT are included. To run them on the GPU, the host needs:
@@ -524,6 +528,10 @@ docker run \
 ```
 
 デフォルト解像度: 1920x1080x24。値は `幅x高さx色深度`（色深度は 8, 16, 24, 32 のいずれか）の形式で指定してください。それ以外の値の場合はデフォルトが使われます（`docker logs` で確認できます）。
+
+### 日本語入力
+
+Ctrl+Space、または Ctrl と Shift を同時に押して離すと、英語と日本語（Mozc）が切り替わります。macOS では Ctrl+Space がコンテナに届かないため、Ctrl+Shift を使ってください。
 
 ### NVIDIA GPU を使う
 

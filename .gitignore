@@ -10,3 +10,8 @@ build_cudimot.md
 
 # Build inputs that are too large for git (zips, tarballs, .deb)
 build/packages/*
+
+bmb-2027-launcher/bmb-2027-launcher-linux.tar.gz
+bmb-2027-launcher/bmb-2027-launcher-macos.tar.gz
+bmb-2027-launcher/bmb-2027-launcher-windows.zip
+

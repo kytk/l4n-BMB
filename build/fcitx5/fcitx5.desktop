@@ -3,7 +3,9 @@
 # method with the XFCE session so it is ready before any app opens.
 Type=Application
 Name=Fcitx 5
-Exec=/usr/bin/fcitx5 -d
+# LD_PRELOAD: without the shim Mozc does not work under Rosetta (Apple
+# Silicon); see build/fcitx5/mozc-exe-shim.c. No effect elsewhere.
+Exec=/usr/bin/env LD_PRELOAD=/usr/local/lib/mozc-exe-shim.so /usr/bin/fcitx5 -d
 Icon=fcitx
 NoDisplay=true
 X-GNOME-Autostart-Phase=Applications

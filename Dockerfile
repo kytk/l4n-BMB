@@ -34,7 +34,8 @@
 #   - the pyfix model trained on BMB HARP data, used by bmb_32_icafix.sh
 #   - Octave (jammy's 6.4) for bmb_36_fmristats.sh, with FSL's etc/matlab
 #     and an endsWith for Octave 6 on its path
-#   - Japanese input: fcitx5 + Mozc (Ctrl+Space). BMB only (the base image is
+#   - Japanese input: fcitx5 + Mozc (Ctrl+Space, or Ctrl+Shift on their own
+#     for macOS), also on Apple Silicon. BMB only (the base image is
 #     also used outside Japan); the desktop session's LANG becomes en_US.UTF-8
 #     (LC_COLLATE=C), and Firefox does not offer to translate Japanese pages
 #
@@ -73,6 +74,19 @@ RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     # data/ is kept whole: BMB is human data only, but bcil supports macaque
     # and marmoset as well, and the image keeps that.
     rm -rf .git
+
+# shim-builder: small library that lets Mozc work under Rosetta (Apple
+# Silicon). jammy like the final image, so that it needs no newer glibc.
+FROM ubuntu:22.04 AS shim-builder
+ARG UBUNTU_MIRROR=
+RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
+    set -ex && \
+    sh /tmp/apt-mirror.sh on && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends gcc libc6-dev
+COPY build/fcitx5/mozc-exe-shim.c /tmp/mozc-exe-shim.c
+RUN gcc -O2 -Wall -Wextra -Werror -shared -fPIC \
+      -o /mozc-exe-shim.so /tmp/mozc-exe-shim.c
 
 # cudimot-builder: cuDIMOT NODDI-Watson built from source (build/cudimot/,
 # see build_cudimot.md), against the base image's FSL so that the libraries
@@ -241,8 +255,11 @@ RUN set -ex && \
 
 # Japanese input (BMB only; the base image is also used outside Japan):
 # fcitx5 + Mozc with the GTK and Qt5 frontends (jammy has no Qt6 frontend).
-# Windows start in English input; Ctrl+Space (or Ctrl+Shift+Space,
-# Zenkaku/Hankaku, or the panel icon) switches to Japanese. The same setup
+# Windows start in English input; Ctrl+Space, or Ctrl+Shift pressed and
+# released on their own (for macOS, where Ctrl+Space does not reach the
+# container), switches to Japanese. The hotkeys are in build/fcitx5/config.
+# fcitx5-config-qt is the settings window behind "Configure" in the panel
+# menu (without it, only the folder ~/.config/fcitx5 opens). The same setup
 # as docker-abis-2027 (noble), adapted to jammy.
 # The desktop session needs LANG (it ran in the C locale, where input methods
 # do not connect) and the *_IM_MODULE variables before any app starts, so
@@ -255,7 +272,7 @@ RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     apt-get update && \
     apt-get install -y --no-install-recommends \
       fcitx5 fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 \
-      fcitx5-frontend-qt5 && \
+      fcitx5-frontend-qt5 fcitx5-config-qt && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
     sh /tmp/apt-mirror.sh off && \
@@ -263,6 +280,9 @@ RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     grep -qx 'environment=DISPLAY=:1,HOME=/home/brain' "$conf" && \
     sed -i 's|^environment=DISPLAY=:1,HOME=/home/brain$|environment=DISPLAY=":1",HOME="/home/brain",LANG="en_US.UTF-8",LC_COLLATE="C",GTK_IM_MODULE="fcitx",QT_IM_MODULE="fcitx",XMODIFIERS="@im=fcitx",SDL_IM_MODULE="fcitx"|' "$conf" && \
     test "$(grep -c 'XMODIFIERS="@im=fcitx"' "$conf")" = 1
+# Without this Mozc does not work on Apple Silicon Macs (the reason is in the
+# .c file); fcitx5.desktop preloads it into fcitx5.
+COPY --from=shim-builder /mozc-exe-shim.so /usr/local/lib/mozc-exe-shim.so
 COPY build/fcitx5/fcitx5.desktop /etc/xdg/autostart/fcitx5.desktop
 COPY --chown=brain:brain build/fcitx5/profile build/fcitx5/config /home/brain/.config/fcitx5/
 # Firefox: no "Translate this page?" for Japanese pages (the session's
