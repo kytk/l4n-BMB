@@ -41,7 +41,7 @@ $Script:ContainerPort  = 6080
 $Script:HostPort       = 6080
 $Script:ShmSize        = '4g'                  # the 64MB default is too small for FSL/FreeSurfer/HCP
 
-# 5_Open_Terminal: user of the "docker exec" shell, and the X display of the
+# 2_Use_Terminal: user of the "docker exec" shell, and the X display of the
 # container (Xvfb :1 in the base image's supervisord.conf), so that GUI
 # programs started from the shell appear on the noVNC desktop.
 $Script:TerminalUser     = 'brain'
@@ -754,7 +754,7 @@ function Open-Lin4Neuro {
     Write-Ok '既定のブラウザで開きました。'
 }
 
-# What to know before working in the 5_Open_Terminal shell. Printed just
+# What to know before working in the 2_Use_Terminal shell. Printed just
 # before "docker exec".
 function Write-TerminalNotes {
     Write-Ok ('Lin4Neuro のターミナルを開きます (ユーザー: {0})。' -f $Script:TerminalUser)

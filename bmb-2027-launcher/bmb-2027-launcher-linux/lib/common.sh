@@ -30,7 +30,7 @@ HOST_PORT=6080
 SHM_SIZE="4g"
 CONTAINER_UID=1000                    # uid of "brain" in the image
 
-# 5_Open_Terminal.sh: user of the "docker exec" shell, and the X display of
+# 2_Use_Terminal.sh: user of the "docker exec" shell, and the X display of
 # the container (Xvfb :1 in the base image's supervisord.conf), so that GUI
 # programs started from the shell appear on the noVNC desktop.
 TERMINAL_USER="brain"
@@ -478,7 +478,7 @@ open_lin4neuro() {
   fi
 }
 
-# What to know before working in the 5_Open_Terminal shell. Printed just
+# What to know before working in the 2_Use_Terminal shell. Printed just
 # before "docker exec".
 print_terminal_notes() {
   write_ok "Lin4Neuro のターミナルを開きます (ユーザー: ${TERMINAL_USER})。"

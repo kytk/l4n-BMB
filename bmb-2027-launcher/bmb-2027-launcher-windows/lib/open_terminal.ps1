@@ -1,5 +1,5 @@
 ﻿# open_terminal.ps1 - Open a bash shell inside the running BMB Lin4Neuro container.
-# Called by 5_Open_Terminal.bat, in a Windows Terminal tab if Windows Terminal
+# Called by 2_Use_Terminal.bat, in a Windows Terminal tab if Windows Terminal
 # is installed, otherwise in the console window of the .bat.
 #
 # The shell runs in the container that 2_Start_Lin4Neuro_* started ("docker

@@ -1,5 +1,5 @@
 @echo off
-REM 5_Open_Terminal.bat - Double-click launcher for the BMB Lin4Neuro tutorial environment.
+REM 2_Use_Terminal.bat - Double-click launcher for the BMB Lin4Neuro tutorial environment.
 REM Opens a bash shell in the running container (started by 2_Start_Lin4Neuro_*).
 REM Runs lib\open_terminal.ps1; -ExecutionPolicy Bypass applies to this process only and
 REM does not change any system setting.

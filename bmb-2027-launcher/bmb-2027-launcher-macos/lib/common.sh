@@ -39,7 +39,7 @@ CONTAINER_PORT=6080
 HOST_PORT=6080
 SHM_SIZE="4g"                         # the 64MB default is too small for FSL/FreeSurfer/HCP
 
-# 5_Open_Terminal: user of the "docker exec" shell, and the X display of the
+# 2_Use_Terminal: user of the "docker exec" shell, and the X display of the
 # container (Xvfb :1 in the base image's supervisord.conf), so that GUI
 # programs started from the shell appear on the noVNC desktop.
 TERMINAL_USER="brain"
@@ -562,7 +562,7 @@ open_lin4neuro() {
 
 # Show the tail of the container log. Used when start-up fails, so the
 # participant has something concrete to paste into the support chat.
-# What to know before working in the 5_Open_Terminal shell. Printed just
+# What to know before working in the 2_Use_Terminal shell. Printed just
 # before "docker exec".
 print_terminal_notes() {
   write_ok "Lin4Neuro のターミナルを開きます (ユーザー: ${TERMINAL_USER})。"

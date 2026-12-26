@@ -1,6 +1,6 @@
 #!/bin/bash
 # open_terminal.sh - Open a bash shell inside the running BMB Lin4Neuro container.
-# Called by 5_Open_Terminal.command, in the Terminal.app window it opened.
+# Called by 2_Use_Terminal.command, in the Terminal.app window it opened.
 #
 # The shell runs in the container that 2_Start_Lin4Neuro started ("docker
 # exec"); no container is created here, so the share folder is whatever that

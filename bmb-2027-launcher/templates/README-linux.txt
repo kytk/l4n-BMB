@@ -14,13 +14,13 @@ BMB Lin4Neuro ランチャー (Linux)
                                 解析環境を GPU 版で起動する (NVIDIA の GPU があるとき)
   bash 2_Start_Lin4Neuro_CPU.sh [共有フォルダ]
                                 解析環境を CPU 版で起動する (GPU がないとき)
+  bash 2_Use_Terminal.sh        解析環境の起動中に、コンテナの中のシェルを開く
   bash 3_Stop_Lin4Neuro.sh      解析環境を終了する
-  bash 5_Open_Terminal.sh       解析環境の起動中に、コンテナの中のシェルを開く
 
   GPU 版には NVIDIA のドライバ (R570 以上) と NVIDIA Container Toolkit が必要です。
   lib フォルダの中のスクリプトは直接実行しないでください。
 
-  5_Open_Terminal で開いたターミナルを閉じると、実行中のコマンドの画面には
+  2_Use_Terminal で開いたターミナルを閉じると、実行中のコマンドの画面には
   戻れません。時間のかかる処理は次のように実行してください:
       nohup <コマンド> > log.txt 2>&1 &
 

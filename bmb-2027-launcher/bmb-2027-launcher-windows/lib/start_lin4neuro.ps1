@@ -192,5 +192,5 @@ Write-Ok "Lin4Neuro ($modeText) の準備ができました。"
 Write-Info ("共有フォルダは Lin4Neuro の中では {0} です。" -f $Script:ContainerShare)
 Write-Warn '作業したファイルは必ず共有フォルダの中に保存してください。'
 Write-Warn 'ブラウザを閉じても Lin4Neuro は止まりません。終了するときは「3_Stop_Lin4Neuro」を実行してください。'
-Write-Info 'コマンドで作業するときは「5_Open_Terminal」でターミナルを開けます。'
+Write-Info 'コマンドで作業するときは「2_Use_Terminal」でターミナルを開けます。'
 Exit-WithPause -Code 0

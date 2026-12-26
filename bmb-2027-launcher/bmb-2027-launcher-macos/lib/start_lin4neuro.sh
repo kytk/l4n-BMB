@@ -132,5 +132,5 @@ write_ok "Lin4Neuro の準備ができました。"
 write_info "共有フォルダは Lin4Neuro の中では ${CONTAINER_SHARE} です。"
 write_warn "作業したファイルは必ず共有フォルダの中に保存してください。"
 write_warn "ブラウザを閉じても Lin4Neuro は止まりません。終了するときは「3_Stop_Lin4Neuro」を実行してください。"
-write_info "コマンドで作業するときは「5_Open_Terminal」でターミナルを開けます。"
+write_info "コマンドで作業するときは「2_Use_Terminal」でターミナルを開けます。"
 exit_with_pause "" 0

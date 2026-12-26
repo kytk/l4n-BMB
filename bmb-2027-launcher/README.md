@@ -16,7 +16,7 @@ the design is the same, the differences are:
 `bmb-2027-launcher-windows/` and `bmb-2027-launcher-macos/` are double-click
 launchers with dialogs; `bmb-2027-launcher-linux/` is the same set for a
 terminal (no GUI: questions are y/N, the share folder is typed or given as an
-argument). `5_Open_Terminal` opens a shell in the running container for
+argument). `2_Use_Terminal` opens a shell in the running container for
 command-line work, on all three platforms. A further step changes Docker's resources from a script, which
 works differently on each platform: `4_Configure_WSL` on Windows,
 `4_Configure_Docker` on macOS (none on Linux, where Docker uses the host's
@@ -28,10 +28,10 @@ memory directly).
 | `1_Download_Image` | before first use, and to update | Confirms, then `docker pull` - **every time, also when the image is already there**. Compares the image ID before and after the pull to tell an update from a copy that was already current, and offers to delete the build it replaced. |
 | `2_Start_Lin4Neuro_GPU` (Windows, Linux) | every session, with an NVIDIA GPU | Docker check -> image check -> **GPU check** -> share folder -> `docker run --rm --gpus all ...` -> wait for HEALTHCHECK -> open noVNC. |
 | `2_Start_Lin4Neuro_CPU` (Windows, Linux), `2_Start_Lin4Neuro` (macOS) | every session, without a GPU | The same without the GPU options. |
+| `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain -w /home/brain/share -e DISPLAY=:1 bmb bash -l`. Refuses (and points to `2_Start_Lin4Neuro_*`) if the container is not running. Windows: opens in Windows Terminal if installed. |
 | `3_Stop_Lin4Neuro` | every session | `docker stop` (the container is removed by `--rm`), then offers to quit Docker Desktop. |
 | `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows `%USERPROFILE%\.wslconfig`, sets `memory` / `swap` in `[wsl2]`, restarts WSL. Run again to undo. |
 | `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or the share folder is on an exFAT drive | Lists `MemoryMiB`, `SwapMiB`, (Apple Silicon) `UseVirtualizationFrameworkRosetta` and `FileSharingTypeMac` = `grpcfuse` in a multi-select list; the participant picks which to change (the recommended ones are preselected, gRPC FUSE never), and Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. An item changed before is offered as "undo" instead, one by one. |
-| `5_Open_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain -w /home/brain/share -e DISPLAY=:1 bmb bash -l`. Refuses (and points to `2_Start_Lin4Neuro_*`) if the container is not running. Windows: opens in Windows Terminal if installed. |
 
 What uses the GPU in the image: `bmb_20_diffusion.sh --gpu` (`eddy_cuda`),
 cuDIMOT, and the FSL CUDA programs (`bedpostx_gpu`, `probtrackx2_gpu`, ...).
@@ -156,7 +156,7 @@ The GPU needs, on the host:
   The HEALTHCHECK is defined in the base image (`kytk/l4n-hcppipelines`,
   `~/Dropbox/dev/l4n-HCPpipelines/Dockerfile`); an `l4n-bmb` built on a base
   without it never becomes healthy, and every start times out.
-- **`5_Open_Terminal` joins the running container, it never starts one.**
+- **`2_Use_Terminal` joins the running container, it never starts one.**
   `docker exec` into `bmb`, so the share folder, GPU mode and running jobs
   are those of the session that `2_Start_Lin4Neuro_*` created; starting a
   container from here would need the share-folder question as well.
@@ -297,9 +297,9 @@ bmb-2027-launcher-windows/        bmb-2027-launcher-macos/          bmb-2027-lau
   1_Download_Image.bat              1_Download_Image.command          1_Download_Image.sh
   2_Start_Lin4Neuro_GPU.bat         2_Start_Lin4Neuro.command         2_Start_Lin4Neuro_GPU.sh
   2_Start_Lin4Neuro_CPU.bat                                           2_Start_Lin4Neuro_CPU.sh
+  2_Use_Terminal.bat                2_Use_Terminal.command            2_Use_Terminal.sh
   3_Stop_Lin4Neuro.bat              3_Stop_Lin4Neuro.command          3_Stop_Lin4Neuro.sh
   4_Configure_WSL.bat               4_Configure_Docker.command
-  5_Open_Terminal.bat               5_Open_Terminal.command           5_Open_Terminal.sh
   lib/common.ps1                    lib/common.sh                     lib/common.sh
   lib/check_environment.ps1         lib/check_environment.sh          lib/check_environment.sh
   lib/pull_image.ps1                lib/pull_image.sh                 lib/pull_image.sh

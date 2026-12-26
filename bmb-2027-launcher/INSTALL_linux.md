@@ -22,12 +22,12 @@ Docker Engine（Docker Desktop ではなく）がインストールされ、
    | `bash 1_Download_Image.sh` | 最初に、解析環境をダウンロードする（約 16 GB）。更新するときも同じ |
    | `bash 2_Start_Lin4Neuro_GPU.sh [共有フォルダ]` | 解析のたびに、解析環境を GPU 版で起動する（NVIDIA の GPU があるとき） |
    | `bash 2_Start_Lin4Neuro_CPU.sh [共有フォルダ]` | 解析のたびに、解析環境を CPU 版で起動する（GPU がないとき） |
+   | `bash 2_Use_Terminal.sh` | 解析環境の起動中に、コンテナの中のシェルを開く |
    | `bash 3_Stop_Lin4Neuro.sh` | 解析環境を終了する |
-   | `bash 5_Open_Terminal.sh` | 解析環境の起動中に、コンテナの中のシェルを開く |
 
    共有フォルダを省略すると、起動のときに入力を求められます。
 
-   `5_Open_Terminal` で開いたターミナルを閉じると、実行中のコマンドの画面には戻れません。
+   `2_Use_Terminal` で開いたターミナルを閉じると、実行中のコマンドの画面には戻れません。
    時間のかかる処理は `nohup <コマンド> > log.txt 2>&1 &` のように実行してください。
 
 ## GPU 版を使うには

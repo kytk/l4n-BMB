@@ -221,7 +221,7 @@
       `osascript -e 'quit app id "com.docker.docker"'` にフォールバック）、
       「まだ動いています」ではなく「終了しました」と表示される。
 
-## 5_Open_Terminal - 実機が必要
+## 2_Use_Terminal - 実機が必要
 
 - [ ] Lin4Neuro が起動していないとき: 「先に 2_Start_Lin4Neuro を実行」と出て終わる
       (Docker が止まっているときも同じ)。

@@ -24,13 +24,13 @@ macOS のセキュリティ機能（Gatekeeper）によってランチャーを�
    | `0_Check_Environment.command` | 講習の前に、PC が条件を満たしているか確認する |
    | `1_Download_Image.command` | 講習の前に、解析環境をダウンロードする（約 16 GB） |
    | `2_Start_Lin4Neuro.command` | 講習のたびに、解析環境を起動する |
+   | `2_Use_Terminal.command` | 解析環境の起動中に、コマンドで作業するためのターミナルを開く |
    | `3_Stop_Lin4Neuro.command` | 講習のたびに、解析環境を終了する |
    | `4_Configure_Docker.command` | 環境チェックで「メモリが足りない」「Rosetta が使われていない」と出たときに、Docker の設定を変更する（もう一度実行すると元に戻せます） |
-   | `5_Open_Terminal.command` | 解析環境の起動中に、コマンドで作業するためのターミナルを開く |
 
    ターミナルはもう閉じてかまいません。
 
-   `5_Open_Terminal` で開いたターミナルを閉じると、実行中のコマンドの画面には戻れません。
+   `2_Use_Terminal` で開いたターミナルを閉じると、実行中のコマンドの画面には戻れません。
    時間のかかる処理は `nohup <コマンド> > log.txt 2>&1 &` のように実行してください。
 
 **フォルダを見つけやすくするには**：Finder のサイドバーの「よく使う項目」に
