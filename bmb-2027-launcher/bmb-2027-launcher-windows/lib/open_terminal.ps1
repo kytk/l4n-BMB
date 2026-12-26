@@ -15,11 +15,11 @@
 # container's X server, so fsleyes / wb_view / freeview started here appear
 # on the noVNC desktop.
 #
-# Closing the window ends only the docker client: the shell and whatever runs
-# in it go on inside the container (moby's long-standing exec behaviour,
-# measured with Docker Engine 28), but the output and Ctrl+C are lost and the
-# shell cannot be reattached. That behaviour is not a documented guarantee, so
-# the participant is told to run long jobs with nohup and a log file.
+# The shell runs in tmux (session TMUX_SESSION, /etc/tmux.conf in the image),
+# whose server lives in the container: closing the window ends only the docker
+# client, and running this again returns to the same screen with its jobs
+# still going (-A: attach if the session exists). -D detaches any other
+# client, because docker leaves the tmux client of a closed window behind.
 #
 # Encoding: UTF-8 WITH BOM (see the note in common.ps1).
 
@@ -42,6 +42,10 @@ if (-not (Test-DockerRunning) -or (Get-ContainerState) -ne 'running') {
 # ---------------------------------------------------------------------------
 # [2] Open the shell
 # ---------------------------------------------------------------------------
+docker exec $Script:ContainerName sh -c 'command -v tmux' 2>&1 | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    Exit-WithPause -Message '解析環境 (イメージ) が古いため、ターミナルを開けません。「3_Stop_Lin4Neuro」で終了し、「1_Download_Image」で更新してから起動し直してください。' -Code 1
+}
 Write-TerminalNotes
 
 # The shell's output is UTF-8. A Japanese Windows console is on code page 932
@@ -63,7 +67,7 @@ docker exec -it `
     -u $Script:TerminalUser `
     -w $Script:ContainerShare `
     -e "DISPLAY=$($Script:ContainerDisplay)" `
-    $Script:ContainerName bash -l
+    $Script:ContainerName tmux -u new-session -A -D -s $Script:TmuxSession
 $shellCode = $LASTEXITCODE
 
 # The shell has ended: either "exit" or the container went away under it

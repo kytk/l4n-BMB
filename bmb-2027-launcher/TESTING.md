@@ -229,12 +229,14 @@
       と `echo $HCPPIPEDIR` が desktop の端末と同じ結果になる。
 - [ ] `fsleyes &` の窓が noVNC のデスクトップに出る (`DISPLAY=:1`)。
 - [ ] GPU 版の起動中: シェルで `nvidia-smi` が GPU を表示する。
-- [ ] 同時に 2 つ開ける。`exit` で閉じても Lin4Neuro は止まらない。
+- [ ] `exit` で閉じても Lin4Neuro は止まらない。
+- [ ] 2 つ目を開くと同じ画面がそちらに移り、1 つ目は `[detached ...]` と出て終わる (tmux の `-A -D`)。
+- [ ] マウスホイールで過去の出力をさかのぼれる。文字の選択は Windows / Linux は Shift、
+      macOS の Terminal.app は fn を押しながらドラッグ (コピーして貼り付けられること)。
+- [ ] tmux のない古いイメージでは「イメージが古いため」と出て終わる。
 - [ ] シェルを開いたまま `3_Stop_Lin4Neuro`: シェルが終わり「Lin4Neuro が終了したため」と出る。
-- [x] Linux (Docker Engine 28): ウィンドウを閉じても (docker クライアントに SIGHUP)、
-      exec の `bash -l` とそのジョブはコンテナの中で動き続ける。nohup なしの
-      フォアグラウンドのジョブも、閉じたあとに約 10 MB 出力して最後まで終わった
-      (詰まらない)。nohup を付けたものももちろん残る。
+- [ ] ウィンドウを閉じても (docker クライアントに SIGHUP) フォアグラウンドのジョブは動き続け、
+      `2_Use_Terminal` をもう一度開くと同じ画面に戻る。
 - [ ] 同じことを Docker Desktop (Windows / macOS) で確認する。
 - [ ] Windows Terminal がある Windows 10: wt の新しいウィンドウで開き、元のコンソールは閉じる。
 - [ ] Windows Terminal がない Windows 10 (conhost): そのまま動く。Tab 補完・色・

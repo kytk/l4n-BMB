@@ -20,9 +20,9 @@ BMB Lin4Neuro ランチャー (Linux)
   GPU 版には NVIDIA のドライバ (R570 以上) と NVIDIA Container Toolkit が必要です。
   lib フォルダの中のスクリプトは直接実行しないでください。
 
-  2_Use_Terminal で開いたターミナルを閉じると、実行中のコマンドの画面には
-  戻れません。時間のかかる処理は次のように実行してください:
-      nohup <コマンド> > log.txt 2>&1 &
+  2_Use_Terminal で開いたターミナルを閉じても、実行中のコマンドは続きます。
+  もう一度 2_Use_Terminal を実行すると、同じ画面に戻れます。
+  (3_Stop_Lin4Neuro を実行すると、実行中のコマンドも止まります)
 
 ■ ランチャーを新しくするには
 

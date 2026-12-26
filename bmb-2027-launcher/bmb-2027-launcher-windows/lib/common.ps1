@@ -45,6 +45,7 @@ $Script:ShmSize        = '4g'                  # the 64MB default is too small f
 # container (Xvfb :1 in the base image's supervisord.conf), so that GUI
 # programs started from the shell appear on the noVNC desktop.
 $Script:TerminalUser     = 'brain'
+$Script:TmuxSession      = 'bmb'
 $Script:ContainerDisplay = ':1'
 
 # GPU version (2_Start_Lin4Neuro_GPU). The same image as the CPU version; only
@@ -760,12 +761,9 @@ function Write-TerminalNotes {
     Write-Ok ('Lin4Neuro のターミナルを開きます (ユーザー: {0})。' -f $Script:TerminalUser)
     Write-Info ('最初のフォルダは共有フォルダ ({0}) です。' -f $Script:ContainerShare)
     Write-Info 'fsleyes などの画面は、ブラウザの Lin4Neuro のデスクトップに表示されます。'
+    Write-Info 'このウィンドウを閉じても、実行中のコマンドは続きます。もう一度「2_Use_Terminal」を実行すると、同じ画面に戻れます。'
     Write-Info '終了するときは exit と入力してください。Lin4Neuro は止まりません。'
-    Write-Host ''
-    Write-Warn 'このウィンドウを閉じると、実行中のコマンドの画面には戻れません。'
-    Write-Warn '時間のかかる処理は、ログに書き出しながら後ろで実行してください:'
-    Write-Info '    nohup <コマンド> > log.txt 2>&1 &'
-    Write-Info '進み具合は tail -f log.txt で確認できます (Ctrl+C で表示だけ終了)。'
+    Write-Warn '「3_Stop_Lin4Neuro」を実行すると、実行中のコマンドも止まります。'
     Write-Host ''
 }
 

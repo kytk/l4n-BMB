@@ -15,11 +15,11 @@
 # container's X server, so fsleyes / wb_view / freeview started here appear
 # on the noVNC desktop.
 #
-# Closing the window ends only the docker client: the shell and whatever runs
-# in it go on inside the container (moby's long-standing exec behaviour,
-# measured with Docker Engine 28), but the output and Ctrl+C are lost and the
-# shell cannot be reattached. That behaviour is not a documented guarantee, so
-# the participant is told to run long jobs with nohup and a log file.
+# The shell runs in tmux (session TMUX_SESSION, /etc/tmux.conf in the image),
+# whose server lives in the container: closing the window ends only the docker
+# client, and running this again returns to the same screen with its jobs
+# still going (-A: attach if the session exists). -D detaches any other
+# client, because docker leaves the tmux client of a closed window behind.
 
 # shellcheck source=common.sh
 . "$(dirname "$0")/common.sh"
@@ -41,13 +41,16 @@ fi
 # ---------------------------------------------------------------------------
 # [2] Open the shell
 # ---------------------------------------------------------------------------
+if ! docker exec "$CONTAINER_NAME" sh -c 'command -v tmux' >/dev/null 2>&1; then
+  exit_with_pause "解析環境 (イメージ) が古いため、ターミナルを開けません。「3_Stop_Lin4Neuro」で終了し、「1_Download_Image」で更新してから起動し直してください。" 1
+fi
 print_terminal_notes
 
 docker exec -it \
   -u "$TERMINAL_USER" \
   -w "$CONTAINER_SHARE" \
   -e "DISPLAY=${CONTAINER_DISPLAY}" \
-  "$CONTAINER_NAME" bash -l
+  "$CONTAINER_NAME" tmux -u new-session -A -D -s "$TMUX_SESSION"
 SHELL_CODE=$?
 
 # The shell has ended: either "exit" or the container went away under it

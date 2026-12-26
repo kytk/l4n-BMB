@@ -28,7 +28,7 @@ memory directly).
 | `1_Download_Image` | before first use, and to update | Confirms, then `docker pull` - **every time, also when the image is already there**. Compares the image ID before and after the pull to tell an update from a copy that was already current, and offers to delete the build it replaced. |
 | `2_Start_Lin4Neuro_GPU` (Windows, Linux) | every session, with an NVIDIA GPU | Docker check -> image check -> **GPU check** -> share folder -> `docker run --rm --gpus all ...` -> wait for HEALTHCHECK -> open noVNC. |
 | `2_Start_Lin4Neuro_CPU` (Windows, Linux), `2_Start_Lin4Neuro` (macOS) | every session, without a GPU | The same without the GPU options. |
-| `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain -w /home/brain/share -e DISPLAY=:1 bmb bash -l`. Refuses (and points to `2_Start_Lin4Neuro_*`) if the container is not running. Windows: opens in Windows Terminal if installed. |
+| `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain -w /home/brain/share -e DISPLAY=:1 bmb tmux -u new-session -A -D -s bmb`. Opening it again returns to the same screen. Refuses (and points to `2_Start_Lin4Neuro_*`) if the container is not running. Windows: opens in Windows Terminal if installed. |
 | `3_Stop_Lin4Neuro` | every session | `docker stop` (the container is removed by `--rm`), then offers to quit Docker Desktop. |
 | `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows `%USERPROFILE%\.wslconfig`, sets `memory` / `swap` in `[wsl2]`, restarts WSL. Run again to undo. |
 | `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or the share folder is on an exFAT drive | Lists `MemoryMiB`, `SwapMiB`, (Apple Silicon) `UseVirtualizationFrameworkRosetta` and `FileSharingTypeMac` = `grpcfuse` in a multi-select list; the participant picks which to change (the recommended ones are preselected, gRPC FUSE never), and Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. An item changed before is offered as "undo" instead, one by one. |
@@ -163,19 +163,24 @@ The GPU needs, on the host:
   Details:
   - `-u brain`: the image's `startup.sh` runs as root and switches with
     `su - brain`, so the default user of `docker exec` is root;
-  - `bash -l`: brain's `~/.profile` sources `~/.bashrc`, which sets up
-    FreeSurfer / FSL / HCP Pipelines as in the desktop's terminal;
+  - tmux starts brain's shell as a login shell: `~/.profile` sources
+    `~/.bashrc`, which sets up FreeSurfer / FSL / HCP Pipelines as in the
+    desktop's terminal;
   - `-e DISPLAY=:1` (Xvfb in the base image's `supervisord.conf`): GUI
     programs started from the shell appear on the noVNC desktop;
-  - **closing the window does not stop what runs in that shell** - only the
-    docker client gets SIGHUP; the exec'd `bash -l` and its jobs (also a
-    foreground job that keeps writing to the now-unread pty) run on inside
-    the container until it stops (measured 2026-12-14, Docker Engine 28 on
-    Linux; moby's long-standing exec behaviour, not a documented guarantee,
-    and not yet checked on Docker Desktop). The output and Ctrl+C are lost,
-    and the shell cannot be reattached. The launcher therefore shows
-    `nohup <command> > log.txt 2>&1 &` before the shell starts; tmux is not
-    in the image;
+  - **closing the window does not stop what runs in that shell**, and
+    opening it again returns to the same screen: the shell runs in tmux
+    (session `bmb`), whose server lives in the container. `-A` attaches if
+    the session exists. `-D` detaches other clients: docker leaves the tmux
+    client of a closed window running in the container. It also means that
+    there is one terminal at a time - a second `2_Use_Terminal` takes the
+    session over from the first window. More shells: `Ctrl+b c` in tmux, or
+    the terminal on the desktop;
+  - `nohup bash` would not do: `nohup` detaches stdin from the terminal and
+    sends the output to `nohup.out`, so the shell ends at once;
+  - tmux and `/etc/tmux.conf` (mouse scrolling, 50000 lines of history) are
+    in the image since 2026-12-26 (`build/tmux/`). With an older image the
+    launcher asks for `1_Download_Image`;
   - after the shell ends, the container state is checked, so that a
     `3_Stop_Lin4Neuro` from elsewhere is reported as such;
   - Windows: the `.bat` relaunches itself in Windows Terminal (`wt.exe`) when

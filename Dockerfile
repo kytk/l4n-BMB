@@ -40,6 +40,7 @@
 #     (LC_COLLATE=C), and Firefox does not offer to translate Japanese pages
 #   - Japanese copy and paste through the noVNC clipboard: TigerVNC's Xvnc and
 #     noVNC 1.3.0 instead of the base image's Xvfb + x11vnc and noVNC 1.0.0
+#   - tmux, for the launcher's 2_Use_Terminal
 #
 # Optional Ubuntu mirror for apt during the build (build/apt/apt-mirror.sh,
 # the same script as in l4n-HCPpipelines): "auto", or one or more mirror URLs
@@ -324,5 +325,17 @@ RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     chown brain:brain "$desktop"
 COPY --chmod=755 build/vnc/start-xvnc.sh /usr/local/bin/start-xvnc.sh
 COPY build/vnc/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+
+# tmux, for the launcher's 2_Use_Terminal: closing its window leaves the shell
+# and its jobs running, and opening it again returns to the same screen.
+RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
+    set -ex && \
+    sh /tmp/apt-mirror.sh on && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends tmux && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* && \
+    sh /tmp/apt-mirror.sh off
+COPY build/tmux/tmux.conf /etc/tmux.conf
 
 # The base image's CMD (startup.sh as root, then brain) is inherited.

@@ -43,6 +43,7 @@ SHM_SIZE="4g"                         # the 64MB default is too small for FSL/Fr
 # container (Xvfb :1 in the base image's supervisord.conf), so that GUI
 # programs started from the shell appear on the noVNC desktop.
 TERMINAL_USER="brain"
+TMUX_SESSION="bmb"
 CONTAINER_DISPLAY=":1"
 
 # The image is built for linux/amd64. On Apple Silicon this runs under
@@ -568,12 +569,9 @@ print_terminal_notes() {
   write_ok "Lin4Neuro のターミナルを開きます (ユーザー: ${TERMINAL_USER})。"
   write_info "最初のフォルダは共有フォルダ (${CONTAINER_SHARE}) です。"
   write_info "fsleyes などの画面は、ブラウザの Lin4Neuro のデスクトップに表示されます。"
+  write_info "このウィンドウを閉じても、実行中のコマンドは続きます。もう一度「2_Use_Terminal」を実行すると、同じ画面に戻れます。"
   write_info "終了するときは exit と入力してください。Lin4Neuro は止まりません。"
-  printf '\n'
-  write_warn "このウィンドウを閉じると、実行中のコマンドの画面には戻れません。"
-  write_warn "時間のかかる処理は、ログに書き出しながら後ろで実行してください:"
-  write_info "    nohup <コマンド> > log.txt 2>&1 &"
-  write_info "進み具合は tail -f log.txt で確認できます (Ctrl+C で表示だけ終了)。"
+  write_warn "「3_Stop_Lin4Neuro」を実行すると、実行中のコマンドも止まります。"
   printf '\n'
 }
 
