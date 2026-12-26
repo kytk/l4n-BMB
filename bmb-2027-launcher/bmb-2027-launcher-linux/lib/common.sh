@@ -26,7 +26,7 @@ IMAGE_DISK_GB=34
 CONTAINER_NAME="bmb"
 CONTAINER_SHARE="/home/brain/share"
 CONTAINER_PORT=6080
-HOST_PORT=6080
+HOST_PORT=6801                        # not 6080: the ABiS launcher uses that
 SHM_SIZE="4g"
 CONTAINER_UID=1000                    # uid of "brain" in the image
 

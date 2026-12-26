@@ -53,6 +53,18 @@ fi
 # ---------------------------------------------------------------------------
 # Docker Desktop keeps a virtual machine running in the background and holds
 # on to several GB of memory, which is worth reclaiming after a session.
+# Not offered while another container is running (e.g. the other tutorial's
+# Lin4Neuro): quitting Docker Desktop would stop that one too, and a --rm
+# container loses everything outside its share folder.
+OTHERS="$(docker ps --format '{{.Names}}' 2>/dev/null)"
+if [ -n "$OTHERS" ]; then
+  write_info "ほかのコンテナが動いているため、Docker Desktop は起動したままにします:"
+  printf '%s\n' "$OTHERS" | while IFS= read -r _c; do write_info "  - $_c"; done
+  printf '\n'
+  write_ok "完了しました。共有フォルダの中のファイルはそのまま残っています。"
+  exit_with_pause "" 0
+fi
+
 ANSWER="$(show_dialog "Docker Desktop も終了しますか?
 
 Docker は Lin4Neuro を止めた後も仮想マシンを動かし続けており、

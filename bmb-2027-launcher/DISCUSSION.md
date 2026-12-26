@@ -12,6 +12,7 @@ ABiS 版（`~/Dropbox/dev/docker-abis-2027/abis-2027-launcher`）をコピーし
 | HEALTHCHECK | 土台の `kytk/l4n-hcppipelines` に置く | 起動の待ち合わせに必要。noVNC デスクトップは土台のものなので、土台で定義する（l4n-BMB の CLAUDE.md の方針） |
 | 配布 | 自分のウェブサイトから。`make_*.sh` と `release_common.sh` は残して macOS でも Linux でも動くようにし、Linux 版の `make_linux_tarball.sh` を足した。`publish_release.sh` は削除。URL は `release_common.sh` の `RELEASE_URL` | 配布先が GitHub ではないため、公開は手作業。同じ日の 2 回目の `.2` は、手元にある前回のアーカイブの `VERSION.txt` から決める |
 | Linux 版 | ABiS 版と同じくターミナルだけ（GUI なし） | |
+| ホスト側のポート | 6801（ABiS は 6080。コンテナ内はどちらも 6080） | 講習の時期が重なり、同時に起動することがあるため（2026-12-26） |
 | `--shm-size` | 4g（ABiS は 2g） | l4n-bmb の README の例に合わせた |
 
 ---

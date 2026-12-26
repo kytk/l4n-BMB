@@ -125,8 +125,10 @@ The GPU needs, on the host:
   The virtual disk size (`DiskSizeMiB`) is only reported, with advice to
   raise it in the GUI: shrinking it deletes every image, and whether an
   edited value is grown in place has not been tested.
-- **`127.0.0.1:6080`,** not `0.0.0.0:6080`: the desktop has a published
-  password, so it must not be reachable from the local network.
+- **`127.0.0.1:6801`,** not `0.0.0.0:6801`: the desktop has a published
+  password, so it must not be reachable from the local network. The port is
+  6801 because the ABiS launcher uses 6080, and both may run at the same time
+  (inside the container noVNC still listens on 6080).
 - **Docker Desktop is started by the scripts.** `0`, `1` and `2` launch it if
   the engine is not answering and poll `docker info` until it is (up to 180 s),
   instead of telling the participant to go and start it themselves. `3` does

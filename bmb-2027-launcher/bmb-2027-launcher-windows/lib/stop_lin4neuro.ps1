@@ -56,6 +56,18 @@ Lin4Neuro を終了しますか?
 # ---------------------------------------------------------------------------
 # Docker Desktop keeps a virtual machine running in the background and holds
 # on to several GB of memory, which is worth reclaiming after a session.
+# Not offered while another container is running (e.g. the other tutorial's
+# Lin4Neuro): quitting Docker Desktop would stop that one too, and a --rm
+# container loses everything outside its share folder.
+$others = @(docker ps --format '{{.Names}}' 2>$null | Where-Object { $_ })
+if ($others.Count -gt 0) {
+    Write-Info 'ほかのコンテナが動いているため、Docker Desktop は起動したままにします:'
+    foreach ($c in $others) { Write-Info "  - $c" }
+    Write-Host ''
+    Write-Ok '完了しました。共有フォルダの中のファイルはそのまま残っています。'
+    Exit-WithPause -Code 0
+}
+
 $answer = Show-Dialog -Buttons 'YesNo' -Icon 'Question' -Message @"
 Docker Desktop も終了しますか?
 

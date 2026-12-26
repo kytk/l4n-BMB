@@ -34,9 +34,10 @@ IMAGE_DISK_GB=34
 CONTAINER_NAME="bmb"
 CONTAINER_SHARE="/home/brain/share"   # mount point inside the container
 # The container always serves noVNC on 6080 (EXPOSE 6080 in the image); only
-# the port on this Mac can be changed, e.g. if 6080 is already taken.
+# the port on this Mac can be changed. It is 6801 because the ABiS launcher
+# uses 6080, and both may run at the same time.
 CONTAINER_PORT=6080
-HOST_PORT=6080
+HOST_PORT=6801
 SHM_SIZE="4g"                         # the 64MB default is too small for FSL/FreeSurfer/HCP
 
 # 2_Use_Terminal: user of the "docker exec" shell, and the X display of the
