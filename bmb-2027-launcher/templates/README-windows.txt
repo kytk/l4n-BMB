@@ -27,6 +27,14 @@ BMB Lin4Neuro ランチャー (Windows)
   もう一度 2_Use_Terminal を実行すると、同じ画面に戻れます。
   (3_Stop_Lin4Neuro を実行すると、実行中のコマンドも止まります)
 
+■ FreeSurfer のライセンス
+
+  recon-all などの FreeSurfer のコマンドを使うには、ライセンスファイルが
+  必要です。次のページで登録し (無料)、届いた license.txt を共有フォルダの
+  直下に置いてください。
+  https://surfer.nmr.mgh.harvard.edu/registration.html
+  ファイル名が license.txt.txt になっていないか確認してください。
+
 ■ ランチャーを新しくするには
 
   9_Update_launcher.bat を実行してください。新しい版があれば、確認の
@@ -39,5 +47,6 @@ BMB Lin4Neuro ランチャー (Windows)
 ■ うまくいかないとき
 
   0_Check_Environment.bat を実行し、できあがった
-  bmb_check_result.txt をチュートリアルのチャットに送ってください。
+  bmb_check_result.txt を筑波大学の根本清貴先生
+  (kiyotaka_at_nemotos.net) に送ってください。
   ランチャーの版もその中に書かれています。

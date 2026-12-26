@@ -205,7 +205,7 @@ Docker Desktop を起動します。最大 $((DOCKER_START_TIMEOUT / 60)) 分ほ
       add_line "    空き ${VM_AVAIL_GB} GB / 全体 ${VM_SIZE_GB} GB"
       # Only before the download: afterwards the image is already in there.
       if ! test_image_exists && [ "$VM_AVAIL_GB" -lt "$MIN_DOCKER_DISK_GB" ]; then
-        add_problem "Docker が使える空き容量が ${VM_AVAIL_GB} GB しかありません。イメージに約 ${IMAGE_DISK_GB} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、Images 画面で使わないイメージを選んで削除してください。"
+        add_problem "Docker が使える空き容量が ${VM_AVAIL_GB} GB しかありません。イメージに${IMAGE_DISK_TEXT}必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、Images 画面で使わないイメージを選んで削除してください。"
       fi
     else
       add_line "    (測定できませんでした。ネットワークに接続していないか、Docker が小さなテスト用イメージを取得できません)"
@@ -242,7 +242,7 @@ if [ -n "${AVAIL_GB:-}" ]; then
       add_warning "起動ディスクの空きが ${AVAIL_GB} GB しかありません。解析の結果を保存するため、${MIN_FREE_DISK_AFTER_GB} GB 以上空けておくことをおすすめします。"
     fi
   elif [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_GB" ]; then
-    add_problem "起動ディスクの空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで約 ${IMAGE_DISK_GB} GB 使います)。"
+    add_problem "起動ディスクの空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで${IMAGE_DISK_TEXT}使います)。"
   fi
 fi
 
@@ -265,7 +265,8 @@ if [ "$PROBLEMS" -gt 0 ]; then
   show_dialog "動作環境チェックで ${PROBLEMS} 件の問題が見つかりました。
 
 ターミナルウィンドウの内容をご確認ください。判断に迷う場合は
-bmb_check_result.txt をチュートリアルのチャットに送ってください。" ok caution >/dev/null
+bmb_check_result.txt を筑波大学の根本清貴先生
+(kiyotaka_at_nemotos.net) に送ってください。" ok caution >/dev/null
   exit_with_pause "" 1
 elif [ "$WARNINGS" -gt 0 ]; then
   exit_with_pause "チェックが終わりました (注意事項があります)。上の内容をご確認ください。" 0

@@ -152,7 +152,7 @@ EOF
       if [ -n "$D_AVAIL" ]; then
         add_line "  保存先の空き : ${D_AVAIL} GB / 全体 ${D_SIZE} GB"
         if ! test_image_exists && [ "$D_AVAIL" -lt "$MIN_DOCKER_DISK_GB" ]; then
-          add_problem "Docker の保存先 (${ROOT}) の空きが ${D_AVAIL} GB しかありません。イメージに約 ${IMAGE_DISK_GB} GB 必要です。'docker images' で確認し、使わないイメージを 'docker image rm' で削除してください。"
+          add_problem "Docker の保存先 (${ROOT}) の空きが ${D_AVAIL} GB しかありません。イメージに${IMAGE_DISK_TEXT}必要です。'docker images' で確認し、使わないイメージを 'docker image rm' で削除してください。"
         fi
       else
         add_line "  保存先の空き : 測定できませんでした"
@@ -224,7 +224,7 @@ if [ -n "${AVAIL_GB:-}" ]; then
       add_warning "/ の空きが ${AVAIL_GB} GB しかありません。解析の結果を保存するため、${MIN_FREE_DISK_AFTER_GB} GB 以上空けておくことをおすすめします。"
     fi
   elif [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_GB" ]; then
-    add_problem "/ の空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで約 ${IMAGE_DISK_GB} GB 使います)。"
+    add_problem "/ の空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで${IMAGE_DISK_TEXT}使います)。"
   fi
 fi
 
@@ -245,7 +245,8 @@ write_ok "結果を保存しました: $REPORT"
 if [ "$PROBLEMS" -gt 0 ]; then
   write_block "動作環境チェックで ${PROBLEMS} 件の問題が見つかりました。
 上の内容をご確認ください。判断に迷う場合は
-bmb_check_result.txt をチュートリアルのチャットに送ってください。"
+bmb_check_result.txt を筑波大学の根本清貴先生
+(kiyotaka_at_nemotos.net) に送ってください。"
   finish "" 1
 elif [ "$WARNINGS" -gt 0 ]; then
   finish "チェックが終わりました (注意事項があります)。上の内容をご確認ください。" 0

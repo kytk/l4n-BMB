@@ -84,7 +84,8 @@ else
   イメージ       : ${IMAGE_NAME}
   ダウンロード量 : ${IMAGE_SIZE_TEXT}
   所要時間       : 高速な回線で ${IMAGE_TIME_TEXT}
-  ディスク使用量 : 展開後 約 ${IMAGE_DISK_GB} GB
+  ディスク使用量 : 展開後 ${IMAGE_DISK_TEXT}
+                   (Docker の保存方式によって異なります)
 
 有線または安定した Wi-Fi でつなぎ、電源アダプタを接続したまま、
 スリープしないようにしてください。途中で中断しても、このスクリプトを
@@ -146,7 +147,7 @@ printf '\n'
 write_step "イメージを確認しています..."
 AFTER_ID="$(get_image_id)"
 if [ -z "$AFTER_ID" ]; then
-  exit_with_pause "ダウンロード後もイメージが見つかりません。講師にご連絡ください。" 1
+  exit_with_pause "ダウンロード後もイメージが見つかりません。筑波大学の根本清貴先生 (kiyotaka_at_nemotos.net) にご連絡ください。" 1
 fi
 
 ELAPSED=$(( $(date +%s) - STARTED ))
@@ -171,14 +172,14 @@ write_info "所要時間       : $((ELAPSED / 60)) 分 $((ELAPSED % 60)) 秒"
 # [5] Clean up the build that was replaced
 # ---------------------------------------------------------------------------
 # An updated image leaves the previous build behind, untagged and still taking
-# its full size on disk. Nothing uses it any more, and ~34 GB is more than most
+# its full size on disk. Nothing uses it any more, and it is more than most
 # participants can spare, so offer to remove it here. "docker image rm" without
 # -f refuses while a container is still using it, which is the behaviour we
 # want.
 if [ -n "$BEFORE_ID" ]; then
   ANSWER="$(show_dialog "イメージを新しい版に更新しました。
 
-前の版がディスクに残っています (約 ${IMAGE_DISK_GB} GB)。
+前の版がディスクに残っています (${IMAGE_DISK_TEXT})。
 これから使うのは新しい版だけなので、削除して構いません。
 
 前の版を削除しますか?" yesno note)"

@@ -148,7 +148,8 @@ write_ok "コンテナを起動しました。"
 if ! wait_for_healthy; then
   show_container_log
   write_block "Lin4Neuro のデスクトップが ${CONTAINER_READY_TIMEOUT} 秒以内に起動しませんでした。
-上のコンテナのログ (最後の 50 行) をチュートリアルのチャットに貼り付けてください。"
+上のコンテナのログ (最後の 50 行) を筑波大学の根本清貴先生
+(kiyotaka_at_nemotos.net) に送ってください。"
   finish "起動がタイムアウトしました。" 1
 fi
 

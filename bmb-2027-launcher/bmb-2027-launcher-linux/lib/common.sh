@@ -21,7 +21,7 @@ IMAGE_NAME="${IMAGE_REPO}:${IMAGE_TAG}"
 
 IMAGE_SIZE_TEXT="約 16 GB"
 IMAGE_TIME_TEXT="30〜50 分"
-IMAGE_DISK_GB=34
+IMAGE_DISK_TEXT="約 35〜50 GB"   # depends on the image store: see the macOS common.sh
 
 CONTAINER_NAME="bmb"
 CONTAINER_SHARE="/home/brain/share"
@@ -54,7 +54,7 @@ VNC_URL="http://127.0.0.1:${HOST_PORT}/vnc.html?resize=scale&autoconnect=1&passw
 MIN_FREE_DISK_GB=100     # free space on /, before the download
 MIN_FREE_DISK_AFTER_GB=20 # the same once the image is there (only a warning)
 MIN_MEMORY_GB=8          # Docker uses the host's memory directly
-MIN_DOCKER_DISK_GB=60    # free space where Docker keeps its images
+MIN_DOCKER_DISK_GB=70    # free space where Docker keeps its images
 
 DOCKER_START_TIMEOUT=60
 CONTAINER_READY_TIMEOUT=180
@@ -277,7 +277,7 @@ remove_leftover_container() {
 
 # --- Older builds of the image -----------------------------------------------
 # The tag is always "latest", so a build that a later pull replaced is left
-# without a tag (<none>), still taking its full ~34 GB. 1_Download_Image offers
+# without a tag (<none>), still taking its full size. 1_Download_Image offers
 # to remove these. An image that has any tag was named by the user and is never
 # touched, nor are images of other repositories.
 # -a is required: without it, Docker 29 does not list untagged images.

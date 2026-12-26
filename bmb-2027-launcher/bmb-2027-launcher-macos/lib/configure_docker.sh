@@ -48,7 +48,7 @@ fi
 
 CURRENT="$(docker_settings_get)"
 if [ -z "$CURRENT" ]; then
-  exit_with_pause "設定ファイルを読み取れませんでした。講師にご連絡ください。" 1
+  exit_with_pause "設定ファイルを読み取れませんでした。筑波大学の根本清貴先生 (kiyotaka_at_nemotos.net) にご連絡ください。" 1
 fi
 
 # Restarting Docker Desktop would cut off a running tutorial session.
@@ -112,7 +112,7 @@ printf '\n'
 
 # The disk is only advised on: see the header comment.
 if [ -n "$CUR_DISK" ] && [ "$CUR_DISK" -lt $((DOCKER_DISK_ADVICE_GB * 1024)) ]; then
-  write_warn "仮想ディスクの上限が $(mib_text "$CUR_DISK") です。イメージだけで約 ${IMAGE_DISK_GB} GB 使います。"
+  write_warn "仮想ディスクの上限が $(mib_text "$CUR_DISK") です。イメージだけで${IMAGE_DISK_TEXT}使います。"
   write_warn "Docker Desktop の Settings -> Resources -> Advanced -> Virtual disk limit を"
   write_warn "${DOCKER_DISK_ADVICE_GB} GB 程度に増やしてください (減らすとイメージがすべて消えます)。"
   printf '\n'

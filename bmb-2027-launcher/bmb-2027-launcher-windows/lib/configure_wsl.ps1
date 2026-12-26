@@ -19,7 +19,7 @@ if (-not (Get-Command wsl -ErrorAction SilentlyContinue)) {
 
 $ramGB = Get-InstalledRamGB
 if (-not $ramGB) {
-    Exit-WithPause -Message 'このパソコンのメモリ容量を取得できませんでした。講師にご連絡ください。' -Code 1
+    Exit-WithPause -Message 'このパソコンのメモリ容量を取得できませんでした。筑波大学の根本清貴先生 (kiyotaka_at_nemotos.net) にご連絡ください。' -Code 1
 }
 
 # With the Hyper-V backend .wslconfig has no effect on Docker; its memory is

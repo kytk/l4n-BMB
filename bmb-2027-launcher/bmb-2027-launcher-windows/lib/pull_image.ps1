@@ -89,7 +89,8 @@ if ($beforeId) {
   イメージ       : $($Script:ImageName)
   ダウンロード量 : $($Script:ImageSizeText)
   所要時間       : 高速な回線で $($Script:ImageTimeText)
-  ディスク使用量 : 展開後 約 $($Script:ImageDiskGB) GB
+  ディスク使用量 : 展開後 $($Script:ImageDiskText)
+                   (Docker の保存方式によって異なります)
 
 有線または安定した Wi-Fi でつなぎ、電源アダプタを接続したまま、
 スリープしないようにしてください。途中で中断しても、このスクリプトを
@@ -157,7 +158,7 @@ Write-Host ''
 Write-Step 'イメージを確認しています...'
 $afterId = Get-ImageId
 if (-not $afterId) {
-    Exit-WithPause -Message 'ダウンロード後もイメージが見つかりません。講師にご連絡ください。' -Code 1
+    Exit-WithPause -Message 'ダウンロード後もイメージが見つかりません。筑波大学の根本清貴先生 (kiyotaka_at_nemotos.net) にご連絡ください。' -Code 1
 }
 
 # Nothing changed: the local copy was already the build on Docker Hub.
@@ -183,7 +184,7 @@ Write-Info ("所要時間       : {0:hh\:mm\:ss}" -f $elapsed)
 # [5] Clean up the build that was replaced
 # ---------------------------------------------------------------------------
 # An updated image leaves the previous build behind, untagged and still taking
-# its full size on disk. Nothing uses it any more, and ~34 GB is more than most
+# its full size on disk. Nothing uses it any more, and it is more than most
 # participants can spare, so offer to remove it here. "docker image rm" without
 # -f refuses while a container is still using it, which is the behaviour we
 # want.
@@ -191,7 +192,7 @@ if ($beforeId) {
     $answer = Show-Dialog -Buttons 'YesNo' -Icon 'Question' -Message @"
 イメージを新しい版に更新しました。
 
-前の版がディスクに残っています (約 $($Script:ImageDiskGB) GB)。
+前の版がディスクに残っています ($($Script:ImageDiskText))。
 これから使うのは新しい版だけなので、削除して構いません。
 
 前の版を削除しますか?

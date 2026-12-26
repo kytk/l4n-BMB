@@ -118,7 +118,7 @@ if ! wait_for_healthy; then
   show_dialog "Lin4Neuro のデスクトップが ${CONTAINER_READY_TIMEOUT} 秒以内に起動しませんでした。
 
 ターミナルにコンテナのログ (最後の 50 行) を表示しています。
-その内容をチュートリアルのチャットに貼り付けてください。" ok stop >/dev/null
+その内容を筑波大学の根本清貴先生 (kiyotaka_at_nemotos.net) に送ってください。" ok stop >/dev/null
   exit_with_pause "起動がタイムアウトしました。" 1
 fi
 

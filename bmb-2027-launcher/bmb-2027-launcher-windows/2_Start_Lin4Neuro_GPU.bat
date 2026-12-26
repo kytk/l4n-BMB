@@ -17,6 +17,6 @@ REM PowerShell itself could not be started (errorlevel 9009 = command not found)
 if errorlevel 9009 (
     echo.
     echo PowerShell を起動できませんでした。
-    echo 講師にご連絡ください。
+    echo 筑波大学の根本清貴先生 ^(kiyotaka_at_nemotos.net^) にご連絡ください。
     pause
 )

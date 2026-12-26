@@ -61,7 +61,7 @@ The GPU needs, on the host:
   consequences are handled there: a pull that fails while a usable copy is
   already present is reported as "could not check for updates", not as an
   error; and after a successful update the build that was replaced is still on
-  disk, untagged, taking its full ~34 GB, so the script offers to remove it
+  disk, untagged, taking its full size, so the script offers to remove it
   (with `docker image rm`, no `-f`, which refuses while a container uses it).
   If that is declined, the next run offers it again before the pull. Only
   images without any tag are offered; one that was given a name is kept.
@@ -251,10 +251,11 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
    `2_Start_Lin4Neuro_*` deliberately never pulls.
 3. Check the download size and time shown in the confirmation dialog
    (`ImageSizeText` / `IMAGE_SIZE_TEXT`, `ImageTimeText` / `IMAGE_TIME_TEXT`)
-   and the disk size (`ImageDiskGB` / `IMAGE_DISK_GB`) in **all three**
+   and the disk size (`ImageDiskText` / `IMAGE_DISK_TEXT`) in **all three**
    `lib/common.*`. Measured on 2026-11-23: 15.9 GB compressed (sum of the layer
    sizes in `docker manifest inspect -v kytk/l4n-bmb:latest`), 33.8 GB on disk
-   -> "約 16 GB", "30〜50 分", 34.
+   with overlay2 and about 51 GB with the containerd image store, which also
+   keeps the compressed layers -> "約 16 GB", "30〜50 分", "約 35〜50 GB".
 4. Set `RELEASE_URL` in `release_common.sh` (ASCII only - it goes into
    `VERSION.txt`) and the same URL in the one-liners of `INSTALL_*.md` and in
    `UPDATE_URL` / `$Script:UpdateUrl` of the three `lib/common.*`

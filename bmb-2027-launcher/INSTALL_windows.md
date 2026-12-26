@@ -44,6 +44,13 @@
 `bmb-2027-launcher-windows` フォルダを右クリックし、「クイック アクセスに
 ピン留めする」を選んでおくと便利です。
 
+## FreeSurfer のライセンス
+
+`recon-all` などの FreeSurfer のコマンドを使うには、ライセンスファイルが必要です。
+[FreeSurfer の登録ページ](https://surfer.nmr.mgh.harvard.edu/registration.html)で登録し（無料）、
+届いた `license.txt` を**共有フォルダの直下**に置いてください。
+Windows では拡張子が表示されないことがあります。`license.txt.txt` になっていないか確認してください。
+
 ## ランチャーを新しくするとき
 
 `9_Update_launcher.bat` をダブルクリックしてください。公開されている最新の版を調べ、新しい版が
@@ -68,7 +75,7 @@
 ### `The requested URL returned error: 404` と表示される
 
 コマンドの一部が欠けている可能性があります。1 行全体をもう一度コピーして
-貼り付けてください。それでも同じ表示が出る場合は、講師に連絡してください。
+貼り付けてください。それでも同じ表示が出る場合は、筑波大学の根本清貴先生 (kiyotaka_at_nemotos.net) に連絡してください。
 
 ### `'curl.exe' は認識されていません` と表示される
 

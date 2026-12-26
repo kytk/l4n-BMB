@@ -21,14 +21,16 @@ IMAGE_NAME="${IMAGE_REPO}:${IMAGE_TAG}"
 
 # Shown in the download confirmation dialog. The size is the compressed
 # download (measured: 15.9 GB on 2026-11-23, the sum of the layer sizes in the
-# Docker Hub manifest), not the ~34 GB the image occupies on disk.
+# Docker Hub manifest), not the space on disk (IMAGE_DISK_TEXT).
 # Messages shown to participants are Japanese; comments and identifiers are
 # English. The files are UTF-8 without BOM, which bash 3.2 handles as bytes.
 IMAGE_SIZE_TEXT="約 16 GB"
 IMAGE_TIME_TEXT="30〜50 分"
 
-# Disk space the image needs once unpacked, plus room to work in.
-IMAGE_DISK_GB=34
+# Disk space the image takes. Docker's overlay2 store keeps the unpacked files
+# (34 GB); the containerd image store, the default of new Docker installs, also
+# keeps the compressed layers (34 + 17 = 51 GB). Measured on 2026-12-26.
+IMAGE_DISK_TEXT="約 35〜50 GB"
 
 # Container settings
 CONTAINER_NAME="bmb"
@@ -65,7 +67,7 @@ VNC_URL="http://127.0.0.1:${HOST_PORT}/vnc.html?resize=scale&autoconnect=1&passw
 MIN_FREE_DISK_GB=100     # free space on the startup disk, before the download
 MIN_FREE_DISK_AFTER_GB=20 # the same once the image is there (only a warning)
 MIN_DOCKER_MEMORY_GB=8   # enough for the tutorial; more is not needed
-MIN_DOCKER_DISK_GB=60    # space available inside the Docker VM
+MIN_DOCKER_DISK_GB=70    # space available inside the Docker VM
 
 # Timeouts (seconds)
 DOCKER_START_TIMEOUT=180     # Docker Desktop can be slow on first launch
@@ -270,7 +272,7 @@ remove_leftover_container() {
 
 # --- Older builds of the image -----------------------------------------------
 # The tag is always "latest", so a build that a later pull replaced is left
-# without a tag (<none>), still taking its full ~34 GB. 1_Download_Image offers
+# without a tag (<none>), still taking its full size. 1_Download_Image offers
 # to remove these. An image that has any tag was named by the user and is never
 # touched, nor are images of other repositories.
 # -a is required: without it, Docker 29 does not list untagged images.

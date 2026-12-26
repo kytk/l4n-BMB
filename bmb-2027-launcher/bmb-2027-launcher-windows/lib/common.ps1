@@ -32,12 +32,14 @@ $Script:ImageTag  = 'latest'
 $Script:ImageName = '{0}:{1}' -f $Script:ImageRepo, $Script:ImageTag
 
 # Shown in the download confirmation dialog. The size is the compressed
-# download (measured: 15.9 GB on 2026-11-23), not the ~34 GB on disk.
+# download (measured: 15.9 GB on 2026-11-23), not the space on disk (ImageDiskText).
 $Script:ImageSizeText = '約 16 GB'
 $Script:ImageTimeText = '30〜50 分'
 
-# Disk space the image needs once unpacked, plus room to work in.
-$Script:ImageDiskGB = 34
+# Disk space the image takes. Docker's overlay2 store keeps the unpacked files
+# (34 GB); the containerd image store, the default of new Docker installs, also
+# keeps the compressed layers (34 + 17 = 51 GB). Measured on 2026-12-26.
+$Script:ImageDiskText = '約 35〜50 GB'
 
 # Container settings
 $Script:ContainerName  = 'bmb'
@@ -79,7 +81,7 @@ $Script:VncUrl      = 'http://127.0.0.1:{0}/vnc.html?resize=scale&autoconnect=1&
 $Script:MinFreeDiskGB     = 100   # free space on the system drive, before the download
 $Script:MinFreeDiskAfterGB = 20   # the same once the image is there (only a warning)
 $Script:MinDockerMemoryGB = 8     # enough for the tutorial; more is not needed
-$Script:MinDockerDiskGB   = 60    # space available inside the Docker VM
+$Script:MinDockerDiskGB   = 70    # space available inside the Docker VM
 
 # Timeouts (seconds)
 $Script:DockerStartTimeout    = 180   # Docker Desktop can be slow on first launch
@@ -341,7 +343,7 @@ function Remove-LeftoverContainer {
 
 # --- Older builds of the image -----------------------------------------------
 # The tag is always "latest", so a build that a later pull replaced is left
-# without a tag (<none>), still taking its full ~34 GB. 1_Download_Image offers
+# without a tag (<none>), still taking its full size. 1_Download_Image offers
 # to remove these. An image that has any tag was named by the user and is never
 # touched, nor are images of other repositories.
 # -a is required: without it, Docker 29 does not list untagged images.

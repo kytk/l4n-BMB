@@ -52,6 +52,12 @@ Lin4Neuro は起動のたびに、共有フォルダの中身の所有者を UID
 自分のユーザーで編集できなくなります。共有フォルダには専用のフォルダ
 （例: `~/bmb-share`）を使ってください。
 
+## FreeSurfer のライセンス
+
+`recon-all` などの FreeSurfer のコマンドを使うには、ライセンスファイルが必要です。
+[FreeSurfer の登録ページ](https://surfer.nmr.mgh.harvard.edu/registration.html)で登録し（無料）、
+届いた `license.txt` を**共有フォルダの直下**に置いてください。
+
 ## ランチャーを新しくするとき
 
 `bash 9_Update_launcher.sh` を実行してください。公開されている最新の版を調べ、新しい版が

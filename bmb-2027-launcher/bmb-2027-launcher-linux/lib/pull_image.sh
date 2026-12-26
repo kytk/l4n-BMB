@@ -74,7 +74,8 @@ else
   イメージ       : ${IMAGE_NAME}
   ダウンロード量 : ${IMAGE_SIZE_TEXT}
   所要時間       : 高速な回線で ${IMAGE_TIME_TEXT}
-  ディスク使用量 : 展開後 約 ${IMAGE_DISK_GB} GB
+  ディスク使用量 : 展開後 ${IMAGE_DISK_TEXT}
+                   (Docker の保存方式によって異なります)
 
 安定したネットワークにつなぎ、ノート PC なら電源アダプタを接続してください。
 途中で中断しても、このスクリプトをもう一度実行すれば続きから再開できます。"
@@ -134,7 +135,7 @@ printf '\n'
 write_step "イメージを確認しています..."
 AFTER_ID="$(get_image_id)"
 if [ -z "$AFTER_ID" ]; then
-  finish "ダウンロード後もイメージが見つかりません。講師にご連絡ください。" 1
+  finish "ダウンロード後もイメージが見つかりません。筑波大学の根本清貴先生 (kiyotaka_at_nemotos.net) にご連絡ください。" 1
 fi
 
 ELAPSED=$(( $(date +%s) - STARTED ))
@@ -156,7 +157,7 @@ write_info "所要時間       : $((ELAPSED / 60)) 分 $((ELAPSED % 60)) 秒"
 # ---------------------------------------------------------------------------
 if [ -n "$BEFORE_ID" ]; then
   write_block "イメージを新しい版に更新しました。
-前の版がディスクに残っています (約 ${IMAGE_DISK_GB} GB)。
+前の版がディスクに残っています (${IMAGE_DISK_TEXT})。
 これから使うのは新しい版だけなので、削除して構いません。"
 
   if ask_yes_no "前の版を削除しますか?"; then

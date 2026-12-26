@@ -148,7 +148,8 @@ $dockerArgs = @(
 # Show the command so participants can see exactly what is being run, and
 # reproduce it by hand later if they want to.
 Write-Host ''
-Write-Host "    docker $($dockerArgs -join ' ')" -ForegroundColor DarkGray
+$shownArgs = $dockerArgs | ForEach-Object { if ($_ -match '\s') { '"{0}"' -f $_ } else { $_ } }
+Write-Host "    docker $($shownArgs -join ' ')" -ForegroundColor DarkGray
 Write-Host ''
 
 & docker @dockerArgs | Out-Null
@@ -177,7 +178,7 @@ if (-not (Wait-ForHealthy)) {
 Lin4Neuro のデスクトップが $($Script:ContainerReadyTimeout) 秒以内に起動しませんでした。
 
 コンソールウィンドウにコンテナのログ (最後の 50 行) を表示しています。
-その内容をチュートリアルのチャットに貼り付けてください。
+その内容を筑波大学の根本清貴先生 (kiyotaka_at_nemotos.net) に送ってください。
 "@ | Out-Null
     Exit-WithPause -Message '起動がタイムアウトしました。' -Code 1
 }

@@ -46,7 +46,7 @@
       最大 3 分ほどかかります」と OK だけのダイアログが出て、OK で起動し、最後までチェックされる。
       Linux では `Enter` で起動する（sudo のパスワードを聞かれることがある）。
 - [ ] イメージをダウンロード済みなら、本体ディスクの空きが 20〜100 GB でも空き容量の警告が出ない。
-      Docker の仮想ディスク（Windows、macOS）の空きが 60 GB 未満でも【要対応】が出ない。
+      Docker の仮想ディスク（Windows、macOS）の空きが 70 GB 未満でも【要対応】が出ない。
 - [ ] ダウンロード済みで問題も注意もないとき、`0_Check_Environment` の最後の案内が「ダウンロード済みです」と
       `2_Start_Lin4Neuro` になる。
 - [ ] 更新後に前の版の削除を断り、もう一度 `1_Download_Image` を実行すると「以前の版 1 個」と出て、承諾すると消える。
@@ -328,8 +328,8 @@
       7 GB ではまだ警告する。
 - [ ] ディスク使用量の実測（Windows と Mac のそれぞれ）: イメージがない状態から
       `1_Download_Image` を実行し、実行前・ダウンロード中（最大時）・完了後の
-      本体ディスクの空きと `docker system df` を記録する。wiki の見積もり
-      （展開後約 38 GB + ダウンロード中の一時領域約 20 GB + Docker Desktop 約 3 GB）
+      本体ディスクの空きと `docker system df` を記録する。Web の見積もり
+      （約 35〜50 GB。containerd image store では大きいほう。Docker Desktop が別に約 3 GB）
       と比べ、最大時でも `MinFreeDiskGB` / `MIN_FREE_DISK_GB`（100 GB）の範囲に
       収まることを確認する。containerd image store（Docker Desktop 4.34 以降の
       新規インストールの既定）を使っているかどうかもあわせて記録する

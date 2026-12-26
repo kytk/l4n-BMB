@@ -255,7 +255,7 @@ Docker Desktop を起動します。最大 $([int]($Script:DockerStartTimeout / 
                 Add-Line ("    空き {0} GB / 全体 {1} GB" -f $availGB, $sizeGB)
                 # Only before the download: afterwards the image is already in there.
                 if (-not (Test-ImageExists) -and $availGB -lt $Script:MinDockerDiskGB) {
-                    Add-Problem ("Docker が使える空き容量が {0} GB しかありません。イメージに約 {1} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、Images 画面で使わないイメージを選んで削除してください。" -f $availGB, $Script:ImageDiskGB)
+                    Add-Problem ("Docker が使える空き容量が {0} GB しかありません。イメージに{1}必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、Images 画面で使わないイメージを選んで削除してください。" -f $availGB, $Script:ImageDiskText)
                 }
             }
         } else {
@@ -328,7 +328,7 @@ if ($null -ne $freeGB) {
             Add-Warning ("{0} ドライブの空きが {1} GB しかありません。解析の結果を保存するため、{2} GB 以上空けておくことをおすすめします。" -f $sysDrive, $freeGB, $Script:MinFreeDiskAfterGB)
         }
     } elseif ($freeGB -lt $Script:MinFreeDiskGB) {
-        Add-Problem ("{0} ドライブの空きが {1} GB しかありません。{2} GB 以上必要です (イメージだけで約 {3} GB 使います)。" -f $sysDrive, $freeGB, $Script:MinFreeDiskGB, $Script:ImageDiskGB)
+        Add-Problem ("{0} ドライブの空きが {1} GB しかありません。{2} GB 以上必要です (イメージだけで{3}使います)。" -f $sysDrive, $freeGB, $Script:MinFreeDiskGB, $Script:ImageDiskText)
     }
 }
 
