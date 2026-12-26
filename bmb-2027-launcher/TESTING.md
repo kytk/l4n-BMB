@@ -259,7 +259,7 @@
 - [ ] Lin4Neuro が起動していないとき: 「先に 2_Start_Lin4Neuro を実行」と出て終わる
       (Docker が止まっているときも同じ)。
 - [ ] 起動中: プロンプトが `brain@...:~/share` で、`which recon-all fslmaths wb_command`
-      と `echo $HCPPIPEDIR` が desktop の端末と同じ結果になる。
+      が desktop の端末と同じ結果になる（`HCPPIPEDIR` は `bmb_*.sh` などが設定するので、空でよい）。
 - [ ] `fsleyes &` の窓が noVNC のデスクトップに出る (`DISPLAY=:1`)。
 - [ ] GPU 版の起動中: シェルで `nvidia-smi` が GPU を表示する。
 - [ ] `exit` で閉じても Lin4Neuro は止まらない。
@@ -310,7 +310,8 @@
 - [ ] 外付けドライブを選んだ後に取り外す: 空の共有フォルダができるのではなく、
       失敗がはっきり報告される。
 - [ ] デスクトップ内でのチュートリアル全体のスモークテスト: FSLeyes、Freeview、
-      AlizaMS、SPM25、CONN、短い `recon-all -autorecon1`。
+      wb_view、RStudio、`bet -B`、短い `recon-all -autorecon1`（共有フォルダに FreeSurfer の
+      `license.txt` が必要）。
 - [ ] イメージが既にあり Docker Hub 側も変わっていない状態で `1_Download_Image`:
       pull が実行され、結果は「イメージは最新版です」となり、削除の提案は出ない。
 - [ ] 同じタグで再ビルドしたイメージを push してから `1_Download_Image` を実行する:
