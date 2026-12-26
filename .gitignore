@@ -15,3 +15,14 @@ bmb-2027-launcher/bmb-2027-launcher-linux.tar.gz
 bmb-2027-launcher/bmb-2027-launcher-macos.tar.gz
 bmb-2027-launcher/bmb-2027-launcher-windows.zip
 
+# Launcher: working notes and test results, kept locally only
+bmb-2027-launcher/DISCUSSION.md
+bmb-2027-launcher/test_result_*.txt
+
+# Written by the launcher when it is run from the source folder
+bmb_check_result.txt
+bmb_check_result.txt.issues
+bmb_image_history.txt
+
+# macOS
+.DS_Store

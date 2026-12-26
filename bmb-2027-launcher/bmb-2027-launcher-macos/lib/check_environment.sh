@@ -75,9 +75,6 @@ if [ -n "$DF_LINE" ]; then
   AVAIL_GB=$((AVAIL_KB / 1024 / 1024))
   SIZE_GB=$((SIZE_KB / 1024 / 1024))
   add_line "  起動ディスク : 空き ${AVAIL_GB} GB / 全体 ${SIZE_GB} GB"
-  if [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_GB" ]; then
-    add_problem "起動ディスクの空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで約 ${IMAGE_DISK_GB} GB 使います)。"
-  fi
 else
   add_line "  (ディスク情報を取得できませんでした)"
 fi
@@ -135,29 +132,27 @@ else
     SETTINGS_SET_BY=""
     [ -f "$DOCKER_SETTINGS_ORIGINAL" ] && SETTINGS_SET_BY=" (set by 4_Configure_Docker)"
     add_line "  設定ファイル : $(printf '%s' "$SETTINGS_NOW" | tr '\n' ' ')${SETTINGS_SET_BY}"
-    if is_apple_silicon && [ "$(printf '%s\n' "$SETTINGS_NOW" | docker_settings_value UseVirtualizationFrameworkRosetta)" != "true" ]; then
+    if [ -z "$SETTINGS_NOW" ]; then
+      # Unreadable (e.g. macOS denied access): says nothing about Rosetta.
+      add_line "                 (読み取れませんでした)"
+    elif is_apple_silicon && [ "$(printf '%s\n' "$SETTINGS_NOW" | docker_settings_value UseVirtualizationFrameworkRosetta)" != "true" ]; then
       add_warning "Docker で Rosetta が使われていません。「4_Configure_Docker」を実行すると有効にでき、解析がかなり速くなります。"
     fi
   else
     add_line "  設定ファイル : 見つかりません (${DOCKER_SETTINGS})"
   fi
 
-  # Offer to start Docker Desktop from here. Without a running engine the rest
+  # Start Docker Desktop from here, without a choice. Without a running engine the rest
   # of this section (VM memory, VM disk, whether the image is present) cannot
   # be measured at all, so a report that stops at "not running" tells a tutor
   # almost nothing.
   DOCKER_WAS_STARTED="false"
   if ! test_docker_running; then
     printf '\n'
-    ANSWER="$(show_dialog "Docker が起動していません。
+    show_dialog "このチェックには Docker が必要です。
 
-チェックを最後まで行うには Docker Desktop を起動する必要があります。
-いま起動しますか? (最大 ${DOCKER_START_TIMEOUT} 秒かかります)" yesno note)"
-    if [ "$ANSWER" = "Yes" ]; then
-      if confirm_docker_ready; then DOCKER_WAS_STARTED="true"; fi
-    else
-      write_warn "Docker Desktop を起動せずにチェックを続けます。"
-    fi
+Docker Desktop を起動します。最大 $((DOCKER_START_TIMEOUT / 60)) 分ほどかかります。" ok note >/dev/null
+    if confirm_docker_ready; then DOCKER_WAS_STARTED="true"; fi
   fi
 
   if ! test_docker_running; then
@@ -208,8 +203,9 @@ else
       VM_AVAIL_GB=$(( $(printf '%s' "$VM_DF" | awk '{print $4}') / 1024 / 1024 ))
       VM_SIZE_GB=$(( $(printf '%s' "$VM_DF" | awk '{print $2}') / 1024 / 1024 ))
       add_line "    空き ${VM_AVAIL_GB} GB / 全体 ${VM_SIZE_GB} GB"
-      if [ "$VM_AVAIL_GB" -lt "$MIN_DOCKER_DISK_GB" ]; then
-        add_problem "Docker が使える空き容量が ${VM_AVAIL_GB} GB しかありません。イメージに約 ${IMAGE_DISK_GB} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、'docker system prune -a' で空けてください。"
+      # Only before the download: afterwards the image is already in there.
+      if ! test_image_exists && [ "$VM_AVAIL_GB" -lt "$MIN_DOCKER_DISK_GB" ]; then
+        add_problem "Docker が使える空き容量が ${VM_AVAIL_GB} GB しかありません。イメージに約 ${IMAGE_DISK_GB} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、Images 画面で使わないイメージを選んで削除してください。"
       fi
     else
       add_line "    (測定できませんでした。ネットワークに接続していないか、Docker が小さなテスト用イメージを取得できません)"
@@ -235,6 +231,22 @@ fi
 add_line ""
 
 # ---------------------------------------------------------------------------
+# Disk space, judged here because only a running Docker can tell whether the
+# image is already downloaded: then the 100 GB for it are no longer needed.
+# ---------------------------------------------------------------------------
+if [ -n "${AVAIL_GB:-}" ]; then
+  # If Docker could not be started, nobody knows whether the image is there:
+  # judge by the lower limit, which holds in both cases.
+  if test_image_exists || { test_docker_installed && ! test_docker_running; }; then
+    if [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_AFTER_GB" ]; then
+      add_warning "起動ディスクの空きが ${AVAIL_GB} GB しかありません。解析の結果を保存するため、${MIN_FREE_DISK_AFTER_GB} GB 以上空けておくことをおすすめします。"
+    fi
+  elif [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_GB" ]; then
+    add_problem "起動ディスクの空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで約 ${IMAGE_DISK_GB} GB 使います)。"
+  fi
+fi
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 add_line "[判定]"
@@ -258,9 +270,15 @@ bmb_check_result.txt をチュートリアルのチャットに送ってくだ�
 elif [ "$WARNINGS" -gt 0 ]; then
   exit_with_pause "チェックが終わりました (注意事項があります)。上の内容をご確認ください。" 0
 else
+  if test_image_exists; then
+    NEXT_STEP="チュートリアル環境はダウンロード済みです。
+「2_Start_Lin4Neuro」で起動できます。"
+  else
+    NEXT_STEP="次の手順: 「1_Download_Image」を実行して、チュートリアル環境を
+ダウンロードしてください (${IMAGE_SIZE_TEXT}、${IMAGE_TIME_TEXT})。"
+  fi
   show_dialog "この Mac は必要な条件を満たしています。
 
-次の手順: 「1_Download_Image」を実行して、チュートリアル環境を
-ダウンロードしてください (${IMAGE_SIZE_TEXT}、${IMAGE_TIME_TEXT})。" ok note >/dev/null
+${NEXT_STEP}" ok note >/dev/null
   exit_with_pause "チェックが終わりました。" 0
 fi

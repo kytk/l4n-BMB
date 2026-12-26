@@ -16,6 +16,7 @@ BMB Lin4Neuro ランチャー (Linux)
                                 解析環境を CPU 版で起動する (GPU がないとき)
   bash 2_Use_Terminal.sh        解析環境の起動中に、コンテナの中のシェルを開く
   bash 3_Stop_Lin4Neuro.sh      解析環境を終了する
+  bash 9_Update_launcher.sh     ランチャー自体を新しい版に更新する
 
   GPU 版には NVIDIA のドライバ (R570 以上) と NVIDIA Container Toolkit が必要です。
   lib フォルダの中のスクリプトは直接実行しないでください。
@@ -26,8 +27,10 @@ BMB Lin4Neuro ランチャー (Linux)
 
 ■ ランチャーを新しくするには
 
-  入手したときと同じ 1 行のコマンドを、もう一度ターミナルで実行してください。
-  ファイルが上書きされ、この README.txt の「版」が新しくなります。
+  bash 9_Update_launcher.sh を実行してください。新しい版があれば、確認の
+  うえで更新し、この README.txt の「版」も新しくなります。
+  うまくいかないときは、入手したときと同じ 1 行のコマンドを、もう一度
+  ターミナルで実行してください。
   配布しているページ:
   @URL@
 

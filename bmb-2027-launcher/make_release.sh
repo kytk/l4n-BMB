@@ -36,10 +36,6 @@ echo "image   : $RELEASE_IMAGE"
 echo "url     : $RELEASE_URL"
 echo
 
-case "$RELEASE_URL" in
-    *REPLACE-ME*) echo "Note: RELEASE_URL in release_common.sh is still a placeholder."; echo ;;
-esac
-
 # An archive built from uncommitted files cannot be traced back to a commit.
 case "$RELEASE_COMMIT" in
     *dirty*|unknown)

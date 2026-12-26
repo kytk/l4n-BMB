@@ -1,31 +1,57 @@
 # ランチャーのテストチェックリスト
 
-## BMB 版で確認済み（2026-11-23、Linux、RTX 5060 Ti、ドライバ 580）
+## 結果の書き方
 
-`kytk/l4n-bmb:latest` にはまだ HEALTHCHECK がないため、HEALTHCHECK だけを
-足したテスト用イメージ（`FROM kytk/l4n-bmb:latest`）に向けた Linux 版のコピーで
-確認した。HEALTHCHECK を入れた土台で l4n-bmb を作り直したら、本物のイメージで
-もう一度確認する。
+テストの結果は、この文書には書き込まず、テストした OS ごとのファイルに書き出す。
+同時にテストしても衝突せず、あとで 3 つを並べて比べられる。
 
-- [x] `0_Check_Environment.sh`: `[GPU]` に GPU 名・ドライバ・Container Toolkit の版、
-      「コンテナから: 使えます」が出る。
-- [x] `2_Start_Lin4Neuro_GPU.sh`: GPU を確認 -> `--gpus all -e NVIDIA_DRIVER_CAPABILITIES=compute,utility`
-      付きで起動 -> healthy -> コンテナ内で `nvidia-smi -L` が GPU を表示。
-      `/dev/shm` は 4 GB。
-- [x] GPU 版の起動中に `2_Start_Lin4Neuro_CPU.sh`: 作り直さずに再接続し、
-      「起動しているのは GPU 版です」と切り替え方を案内する。
-- [x] GPU がコンテナから使えないとき（`--gpus device=99` にして再現）: 理由を説明し、
-      y で CPU 版として起動する（`DeviceRequests` なし、コンテナ内に `nvidia-smi` なし）。
-- [x] `3_Stop_Lin4Neuro.sh` で停止し、コンテナが残らない。
-- [x] クラウド同期フォルダの判定: パスに `Dropbox` を含む共有フォルダで警告が出る。
-- [x] `make_release.sh`（Linux 上）: 3 つのアーカイブができ、すべての検査を通る。
-      Windows の zip は中にフォルダがなく、`.bat` は Shift-JIS + CRLF、`README.txt` は
-      BOM 付き。tar.gz は 1 つのフォルダだけで、スクリプトは 755、拡張属性なし。
-      展開したランチャーのタイトルに版が出る。同じ日の 2 回目は `.2` になる。
-      `VERSION.txt` に ASCII 以外が入ると止まる（仮の URL に日本語を入れたときに確認）。
-      **Mac 上での実行はまだ**（`cp -X`、bsdtar、`xattr` の部分）。
-- [x] 6 つの `.ps1` がすべてパースできる（PowerShell 7 のパーサー）。CPU 版の
-      `docker run` の引数に空の要素が入らない。
+| テストした環境 | 結果のファイル（Markdown で書く） |
+|---|---|
+| Windows | `test_result_windows.txt` |
+| macOS | `test_result_macos.txt` |
+| Linux | `test_result_linux.txt` |
+
+- 書き込むのは自分の OS のファイルだけにする。WSL の Ubuntu での結果は Windows のファイルに書く。
+- 再テストのときは、ファイルを最新の結果で書き直す（git には入れないので、
+  残したい以前の結果は書き直す前に別名で保存する）。
+- この文書を書き換えるのは、項目の追加・削除や手順の誤りを直すときだけ。
+  チェックボックスは空欄のままにし、日付や結果の注記も書かない（毎回使うテンプレートのため）。
+
+結果のファイルには、次の見出しをこの順で書く。
+
+1. **テスト環境**: 日付、OS と機種、メモリ、GPU、Docker の版、ランチャーの版
+   （`VERSION.txt`。未公開なら commit と未コミットの変更の有無）、イメージの ID か digest
+2. **テスト方法**: 差し替えたもの（ダイアログ、ブラウザ、設定ファイルなど）と、見ていないもの
+3. **修正が必要な問題**: 1 件ごとに、症状、原因、再現手順、修正案（ファイルと関数）、
+   修正案を試したか、ほかの OS にも当てはまりそうか
+4. **判断が必要なこと**: 不具合とは言えないが、講師が決めること
+5. **結果**: 項目ごとに「内容・区分・結果」の表。区分は次のどちらかにする
+   - **実機**: 実際の Docker と OS で動作を確認した
+   - **模擬**: 一部を差し替えて、ロジックだけを確認した（実機確認の代わりにならない）
+6. **未確認**: 実施しなかった項目と、その理由
+
+テストした人は、ランチャーのソースを直さずに結果だけを書く。修正は 3 つの結果がそろってから
+まとめて行う。
+
+1. 3 つの「修正が必要な問題」を集め、同じ原因のものを 1 つにまとめる。
+2. 1 つの OS で見つかった問題も、ほかの 2 つの OS の同じ処理を確認し、必要なら一緒に直す。
+3. 修正の内容と理由を `../LOG.md` に書く。
+4. 直した環境で試せない修正は、下の「修正後の再確認」に加える。確認できたら消す。
+
+## 修正後の再確認
+
+2026-12-26 の修正（ABiS 版と同じもの）のうち、BMB 版では実機でまだ確認していないもの。
+
+- [ ] Docker を止めた状態で `0_Check_Environment` を実行すると、Windows、macOS では「Docker Desktop を起動します。
+      最大 3 分ほどかかります」と OK だけのダイアログが出て、OK で起動し、最後までチェックされる。
+      Linux では `Enter` で起動する（sudo のパスワードを聞かれることがある）。
+- [ ] イメージをダウンロード済みなら、本体ディスクの空きが 20〜100 GB でも空き容量の警告が出ない。
+      Docker の仮想ディスク（Windows、macOS）の空きが 60 GB 未満でも【要対応】が出ない。
+- [ ] ダウンロード済みで問題も注意もないとき、`0_Check_Environment` の最後の案内が「ダウンロード済みです」と
+      `2_Start_Lin4Neuro` になる。
+- [ ] 更新後に前の版の削除を断り、もう一度 `1_Download_Image` を実行すると「以前の版 1 個」と出て、承諾すると消える。
+- [ ] Windows: PowerShell 7 から `9_Update_launcher.bat` を起動しても更新できる。
+- [ ] `2_Use_Terminal` を閉じたとき「What's next: Try Docker Debug」が出ない。
 
 ## GPU 版 - 実機が必要
 
@@ -37,6 +63,14 @@
 - [ ] Windows、Hyper-V バックエンド: Hyper-V が原因と表示される。
 - [ ] Windows、R570 より前のドライバ: 環境チェックで警告が出る。
 - [ ] `bmb_20_diffusion.sh --gpu` と cuDIMOT が GPU 版のコンテナで動く。
+- [ ] Linux: `0_Check_Environment.sh` の `[GPU]` に GPU 名・ドライバ・Container Toolkit の版、
+      「コンテナから : 使えます」が出る。
+- [ ] Linux: `2_Start_Lin4Neuro_GPU.sh` で GPU を確認 → 起動 → healthy になり、コンテナ内の
+      `nvidia-smi -L` が GPU を表示する。`/dev/shm` は 4 GB。
+- [ ] GPU 版の起動中に `2_Start_Lin4Neuro_CPU.sh`: 作り直さずに再接続し、
+      「起動しているのは GPU 版です」と切り替え方を案内する。
+- [ ] GPU がコンテナから使えないとき（`--gpus device=99` にして再現）: 理由を説明し、
+      y で CPU 版として起動する（`DeviceRequests` なし、コンテナ内に `nvidia-smi` なし）。
 - [ ] Linux、NVIDIA Container Toolkit なし: `nvidia-ctk` の手順が案内される。
 
 以下は ABiS 版から引き継いだ記録とチェックリスト（ファイル名は BMB 版に読み替えてある）。
@@ -138,7 +172,7 @@
       メッセージではなく `none installed` と表示される。
 - [ ] `INSTALL_windows.md` の PowerShell ワンライナーをクリーンな PC の Windows
       PowerShell 5.1 に貼り付けると、`%USERPROFILE%\bmb-2027-launcher-windows` が
-      作成されてエクスプローラーで開く。5 つの `.bat` がダブルクリックで
+      作成されてエクスプローラーで開く。8 つの `.bat` がダブルクリックで
       **SmartScreen や「ファイルを開く - セキュリティの警告」が出ずに**実行できる。
       Windows 10 と Windows 11 で確認し、手元にあれば Smart App Control を有効に
       した Windows 11 でも確認する。
@@ -152,7 +186,7 @@
 - [ ] ユーザー名に日本語や空白を含む場合でも、ワンライナーと `.bat` が動く。
 - [ ] 代替手順: ブラウザでダウンロードした zip も「ブロックの解除」をすれば動く。
 - [ ] `bmb-2027-launcher-windows.zip` をエクスプローラーの「すべて展開」で展開すると、
-      5 つの `.bat` と `lib` を含む `bmb-2027-launcher-windows` フォルダが 1 つだけ
+      8 つの `.bat` と `lib` を含む `bmb-2027-launcher-windows` フォルダが 1 つだけ
       でき、その中に同名のフォルダが二重に**できない**。
 - [ ] `.bat` のウィンドウタイトルに日本語が正しく表示される（Shift-JIS + CP932）。
 - [ ] コンソールのコードページが 932 でない環境（例: 英語版 Windows）で確認する -
@@ -162,7 +196,7 @@
 ## macOS - 実機が必要
 
 - [ ] `INSTALL_macos.md` のワンライナーをクリーンな Mac のターミナルに貼り付けると、
-      `~/bmb-2027-launcher-macos` が作成されて Finder で開く。5 つの `.command` が
+      `~/bmb-2027-launcher-macos` が作成されて Finder で開く。7 つの `.command` が
       ダブルクリックで **Gatekeeper の確認なしに**実行できる（macOS 15 Sequoia 以降）。
 - [ ] ワンライナーをもう一度実行するとランチャーが上書きされ、
       `bmb_check_result.txt` は残る。
@@ -194,10 +228,9 @@
 - [ ] ダウンロード中ずっと `caffeinate` で Mac がスリープしない。
 - [ ] Chrome または Edge が `--app` モードで開く。どちらも入っていない場合は
       Safari で普通に URL が開く。
-- [x] `osascript -l JavaScript lib/docker_settings.js get "<settings-store.json>"`
-      で値が表示される（2026-10-13、実機の Mac: MemoryMiB=8192、SwapMiB=1024、
-      UseVirtualizationFrameworkRosetta=true で、ファイルの内容と一致）。
-      実機での書き込み（`set`）は `4_Configure_Docker` 経由でまだ確認が必要。
+- [ ] `osascript -l JavaScript lib/docker_settings.js get "<settings-store.json>"`
+      で値が表示され、ファイルの内容（MemoryMiB、SwapMiB、UseVirtualizationFrameworkRosetta）と
+      一致する。書き込み（`set`）は `4_Configure_Docker` で確認する。
 - [ ] Rosetta オフ・メモリがデフォルトの Apple Silicon Mac での
       `4_Configure_Docker`: memory / swap / Rosetta の変更を提案し、Docker Desktop
       を終了して書き込み、再起動する。Settings -> Resources と General に新しい値が
@@ -246,6 +279,23 @@
 - [ ] Windows: ランチャーのフォルダのパスに空白・日本語があっても wt 経由で起動できる。
 - [ ] macOS: Terminal.app で開き、`exit` のあと「このウィンドウは閉じてかまいません」と出る。
 
+## 9_Update_launcher - 実機が必要
+
+`VERSION.txt` の `version:` を古い日付（例: `2026.01.01`）に書き換えると、公開中の版への
+更新を試せる。公開中の版にも `9_Update_launcher` が入っている必要がある。
+
+- [ ] Windows（PowerShell 5.1）と macOS: 古い版から更新すると、確認のダイアログの後に
+      ファイルが置き換わり、`README.txt` とタイトルの版が新しくなる。
+- [ ] Windows: `.bat` 自身も置き換わる更新で、終了時に「バッチ ファイルが見つかりません」
+      などのエラーが出ずにウィンドウが閉じる。
+- [ ] Windows: 更新後の `.bat` が SmartScreen の警告なしに動く。macOS: 更新後の
+      `.command` が Gatekeeper の確認なしに動き、実行ビットが付いている。
+- [ ] もう一度実行すると「ランチャーは最新です」と表示される。
+- [ ] ダイアログで「いいえ」（macOS は No）を選ぶと、何も変わらない。
+- [ ] ネットワークなしで実行すると、変更していない旨を表示して終わる。
+- [ ] `bmb_check_result.txt` や、参加者がフォルダに置いたファイルが残る。
+- [ ] Windows: ユーザー名に日本語や空白を含む場合でも更新できる。
+
 ## 両プラットフォーム共通
 
 - [ ] `2_Start_Lin4Neuro` を続けて 2 回実行する: 2 回目は 2 つ目のコンテナを作らず
@@ -265,8 +315,8 @@
       pull が実行され、結果は「イメージは最新版です」となり、削除の提案は出ない。
 - [ ] 同じタグで再ビルドしたイメージを push してから `1_Download_Image` を実行する:
       変更されたレイヤーだけがダウンロードされ、前のビルドを削除するか尋ねられる。
-      1 回目は断り（`<none>` のイメージが残る）、次に承諾する（`docker images` に
-      表示されなくなる）。
+      1 回目は断り（`<none>` のイメージが残る）、次に承諾する（`docker images -a` に
+      表示されなくなる。Docker 29 は `-a` がないとタグなしのイメージを表示しない）。
 - [ ] 同じことを `2_Start_Lin4Neuro` 起動中に行う: 前のビルドの削除は失敗し、
       先に Lin4Neuro を停止するようメッセージが出る。
 - [ ] ネットワークなし・イメージありの状態で `1_Download_Image`: メッセージは

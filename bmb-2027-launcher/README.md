@@ -24,14 +24,15 @@ memory directly).
 
 | Script | When | What it does |
 |---|---|---|
-| `0_Check_Environment` | before first use | Writes `bmb_check_result.txt`: OS, RAM, disk, Docker VM memory/CPU/disk, whether the image is present, and (Windows/Linux) the NVIDIA GPU, driver and whether a container can use it. Offers to start Docker if the engine is down, because none of the Docker figures can be measured without it. Participants send this file if something is wrong. |
-| `1_Download_Image` | before first use, and to update | Confirms, then `docker pull` - **every time, also when the image is already there**. Compares the image ID before and after the pull to tell an update from a copy that was already current, and offers to delete the build it replaced. |
+| `0_Check_Environment` | before first use | Writes `bmb_check_result.txt`: OS, RAM, disk, Docker VM memory/CPU/disk, whether the image is present, and (Windows/Linux) the NVIDIA GPU, driver and whether a container can use it. Starts Docker if the engine is down (the dialog only has OK), because none of the Docker figures can be measured without it. Participants send this file if something is wrong. |
+| `1_Download_Image` | before first use, and to update | Confirms, then `docker pull` - **every time, also when the image is already there**. Compares the image ID before and after the pull to tell an update from a copy that was already current, and offers to delete the build it replaced. Before the pull it also offers to delete older builds that are still there (declined earlier). |
 | `2_Start_Lin4Neuro_GPU` (Windows, Linux) | every session, with an NVIDIA GPU | Docker check -> image check -> **GPU check** -> share folder -> `docker run --rm --gpus all ...` -> wait for HEALTHCHECK -> open noVNC. |
 | `2_Start_Lin4Neuro_CPU` (Windows, Linux), `2_Start_Lin4Neuro` (macOS) | every session, without a GPU | The same without the GPU options. |
 | `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain -w /home/brain/share -e DISPLAY=:1 bmb tmux -u new-session -A -D -s bmb`. Opening it again returns to the same screen. Refuses (and points to `2_Start_Lin4Neuro_*`) if the container is not running. Windows: opens in Windows Terminal if installed. |
 | `3_Stop_Lin4Neuro` | every session | `docker stop` (the container is removed by `--rm`), then offers to quit Docker Desktop. |
 | `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows `%USERPROFILE%\.wslconfig`, sets `memory` / `swap` in `[wsl2]`, restarts WSL. Run again to undo. |
 | `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or the share folder is on an exFAT drive | Lists `MemoryMiB`, `SwapMiB`, (Apple Silicon) `UseVirtualizationFrameworkRosetta` and `FileSharingTypeMac` = `grpcfuse` in a multi-select list; the participant picks which to change (the recommended ones are preselected, gRPC FUSE never), and Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. An item changed before is offered as "undo" instead, one by one. |
+| `9_Update_launcher` | when a new launcher is announced | Downloads the published archive, compares `VERSION.txt`, asks, and replaces the launcher files. Points to `1_Download_Image` if the image tag changed. |
 
 What uses the GPU in the image: `bmb_20_diffusion.sh --gpu` (`eddy_cuda`),
 cuDIMOT, and the FSL CUDA programs (`bedpostx_gpu`, `probtrackx2_gpu`, ...).
@@ -62,6 +63,8 @@ The GPU needs, on the host:
   error; and after a successful update the build that was replaced is still on
   disk, untagged, taking its full ~34 GB, so the script offers to remove it
   (with `docker image rm`, no `-f`, which refuses while a container uses it).
+  If that is declined, the next run offers it again before the pull. Only
+  images without any tag are offered; one that was given a name is kept.
 - **Whole-GB requirements are compared after rounding.** Docker reports the
   memory of its VM minus the VM's own overhead - 8 GB assigned arrives as
   7.9 GB - and Windows reports installed RAM minus what the hardware reserves.
@@ -198,6 +201,26 @@ The GPU needs, on the host:
   are English (file names stay ASCII so that they survive zipping and copying
   between platforms); every message shown to a participant is Japanese.
 
+### `9_Update_launcher`
+
+Fetches the same archive as the `INSTALL_*.md` one-liner (`UPDATE_URL` in
+`common.sh`, `$Script:UpdateUrl` in `common.ps1`), so nothing else has to be
+published. `make_release.sh` stops if these URLs or the ones in `INSTALL_*.md`
+do not match `RELEASE_URL`.
+
+- It updates only if the published `version:` is **newer**. An archive
+  replaced under the same version number is not picked up: give it a new one.
+- It refuses to run without `VERSION.txt`, i.e. in this source folder.
+- Nothing is changed until the archive has been downloaded, extracted and
+  checked. `VERSION.txt` is copied last, so an interrupted update is repaired
+  by running it again.
+- `[0-9]_*` scripts and files in `lib/` that the new version no longer has are
+  deleted; other files in the folder are kept.
+- It replaces itself while running. `bash` and PowerShell have read the script
+  by then, but `cmd.exe` reads a `.bat` line by line: `9_Update_launcher.bat`
+  is therefore one `( ... exit /b )` block. Keep it that way.
+- Launchers released before this script existed need the one-liner once more.
+
 ### Encoding rules - do not change these by accident
 
 | File | Encoding | Why |
@@ -206,6 +229,7 @@ The GPU needs, on the host:
 | `bmb-2027-launcher-windows/*.bat` | **Shift-JIS (CP932), CRLF** | `cmd.exe` renders console output in the OEM code page, which is 932 on a Japanese Windows. Same convention as `setup.bat` in this repository. |
 | `bmb-2027-launcher-macos/**`, `bmb-2027-launcher-linux/**` | **UTF-8, no BOM** | Terminal.app and bash 3.2 are UTF-8; a BOM would be executed as part of the first line. |
 | `bmb_check_result.txt` | UTF-8 (BOM on Windows) | Written by the check script; opens correctly in Notepad and in chat clients. |
+| `bmb_image_history.txt` | ASCII | Written by `1_Download_Image`: IDs of the images it had before each pull. With the containerd image store a replaced build has neither tag nor repository name left, and this is the only way to offer it for removal later. Not in the archives. |
 
 One section is deliberately **English**: `[WSL2]` in the environment check.
 `wsl.exe` writes UTF-16LE and localises its labels, so on a Japanese Windows
@@ -232,9 +256,9 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
    sizes in `docker manifest inspect -v kytk/l4n-bmb:latest`), 33.8 GB on disk
    -> "約 16 GB", "30〜50 分", 34.
 4. Set `RELEASE_URL` in `release_common.sh` (ASCII only - it goes into
-   `VERSION.txt`) and the same URL in the one-liners of `INSTALL_*.md`. Both
-   are `https://REPLACE-ME/bmb-2027-launcher` until the site is decided;
-   `make_release.sh` says so when it is still the placeholder.
+   `VERSION.txt`) and the same URL in the one-liners of `INSTALL_*.md` and in
+   `UPDATE_URL` / `$Script:UpdateUrl` of the three `lib/common.*`
+   (`9_Update_launcher`). `make_release.sh` stops if they differ.
 5. Build the three archives, on macOS or Linux, with one version number:
 
    ```
@@ -264,7 +288,7 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
      CRLF on Windows, like the scripts.
 
    The files are copied without extended attributes (this folder is in
-   Dropbox, which tags every file), `.DS_Store` and `bmb_check_result.txt`
+   Dropbox, which tags every file), `.DS_Store`, `bmb_image_history.txt` and `bmb_check_result.txt`
    are dropped, and the modes are fixed (scripts 755). The archives are
    packed **differently on purpose**, so that each platform's way of
    extracting produces exactly one `bmb-2027-launcher-*` folder:
@@ -307,6 +331,7 @@ bmb-2027-launcher-windows/        bmb-2027-launcher-macos/          bmb-2027-lau
   2_Use_Terminal.bat                2_Use_Terminal.command            2_Use_Terminal.sh
   3_Stop_Lin4Neuro.bat              3_Stop_Lin4Neuro.command          3_Stop_Lin4Neuro.sh
   4_Configure_WSL.bat               4_Configure_Docker.command
+  9_Update_launcher.bat             9_Update_launcher.command         9_Update_launcher.sh
   lib/common.ps1                    lib/common.sh                     lib/common.sh
   lib/check_environment.ps1         lib/check_environment.sh          lib/check_environment.sh
   lib/pull_image.ps1                lib/pull_image.sh                 lib/pull_image.sh
@@ -314,6 +339,7 @@ bmb-2027-launcher-windows/        bmb-2027-launcher-macos/          bmb-2027-lau
   lib/stop_lin4neuro.ps1            lib/stop_lin4neuro.sh             lib/stop_lin4neuro.sh
   lib/open_terminal.ps1             lib/open_terminal.sh              lib/open_terminal.sh
   lib/configure_wsl.ps1             lib/configure_docker.sh
+  lib/update_launcher.ps1           lib/update_launcher.sh            lib/update_launcher.sh
                                     lib/docker_settings.js
 ```
 

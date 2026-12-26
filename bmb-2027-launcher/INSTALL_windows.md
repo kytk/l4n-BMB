@@ -15,7 +15,7 @@
    貼り付けは右クリックまたは `Ctrl` + `V` です。
 
    ```
-   curl.exe -fsSL -o "$env:TEMP\bmb-2027-launcher-windows.zip" https://REPLACE-ME/bmb-2027-launcher/bmb-2027-launcher-windows.zip; if ($?) { New-Item -ItemType Directory -Force "$HOME\bmb-2027-launcher-windows" | Out-Null; tar.exe -xf "$env:TEMP\bmb-2027-launcher-windows.zip" -C "$HOME\bmb-2027-launcher-windows"; if ($?) { explorer.exe "$HOME\bmb-2027-launcher-windows" } }
+   curl.exe -fsSL -o "$env:TEMP\bmb-2027-launcher-windows.zip" https://www.lin4neuro.net/bmb-2027-launcher/bmb-2027-launcher-windows.zip; if ($?) { New-Item -ItemType Directory -Force "$HOME\bmb-2027-launcher-windows" | Out-Null; tar.exe -xf "$env:TEMP\bmb-2027-launcher-windows.zip" -C "$HOME\bmb-2027-launcher-windows"; if ($?) { explorer.exe "$HOME\bmb-2027-launcher-windows" } }
    ```
 
    ユーザーフォルダ（`C:\Users\<ユーザー名>`）に `bmb-2027-launcher-windows`
@@ -32,6 +32,7 @@
    | `2_Use_Terminal.bat` | 解析環境の起動中に、コマンドで作業するためのターミナルを開く |
    | `3_Stop_Lin4Neuro.bat` | 講習のたびに、解析環境を終了する |
    | `4_Configure_WSL.bat` | 環境チェックで「メモリが足りない」と出たときに、Docker が使えるメモリを増やす（もう一度実行すると元に戻せます） |
+   | `9_Update_launcher.bat` | ランチャー自体を新しい版に更新する |
 
    PowerShell はもう閉じてかまいません。
 
@@ -45,7 +46,12 @@
 
 ## ランチャーを新しくするとき
 
-同じ 1 行をもう一度実行してください。ランチャーのファイルが上書きされます。
+`9_Update_launcher.bat` をダブルクリックしてください。公開されている最新の版を調べ、新しい版が
+あれば、確認のうえで更新します。共有フォルダと解析環境（イメージ）は変更しません。
+「解析環境も新しくなりました」と表示されたら、続けて `1_Download_Image.bat` を実行してください。
+
+フォルダに `9_Update_launcher.bat` がない場合（以前の版）や、更新がうまくいかない場合は、
+入手したときと同じ 1 行をもう一度実行してください。ランチャーのファイルが上書きされます。
 `bmb_check_result.txt`（環境チェックの結果）はそのまま残ります。
 
 ## うまくいかないとき
@@ -72,7 +78,7 @@ Windows が古い（Windows 10 の 2018 年春より前の版）可能性があ�
 ### PowerShell を使わずに入手したい（ブラウザで入手する方法）
 
 1. ブラウザで次のアドレスを開き、zip ファイルをダウンロードします。
-   `https://REPLACE-ME/bmb-2027-launcher/bmb-2027-launcher-windows.zip`
+   `https://www.lin4neuro.net/bmb-2027-launcher/bmb-2027-launcher-windows.zip`
 2. ダウンロードした zip を右クリック →「プロパティ」を開き、下のほうにある
    **「許可する」**（Windows 10 では「ブロックの解除」）にチェックを入れて
    「OK」を押します。**展開する前に**行ってください。

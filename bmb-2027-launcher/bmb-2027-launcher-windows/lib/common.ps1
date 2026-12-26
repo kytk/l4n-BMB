@@ -13,6 +13,13 @@
 # any text a native command writes to stderr (docker does this routinely) would
 # terminate the script, so every docker call is checked with $LASTEXITCODE.
 
+# Windows PowerShell started from PowerShell 7 (e.g. a .bat run in its console)
+# inherits a PSModulePath that lists PowerShell 7's modules first; those do not
+# load in 5.1, and Expand-Archive and others fail. Put the built-in ones first.
+if ($PSVersionTable.PSVersion.Major -le 5) {
+    $env:PSModulePath = (Join-Path $PSHOME 'Modules') + ';' + $env:PSModulePath
+}
+
 # =============================================================================
 # CONFIGURATION - review this section before distributing to participants
 # =============================================================================
@@ -69,7 +76,8 @@ $Script:VncUrl      = 'http://127.0.0.1:{0}/vnc.html?resize=scale&autoconnect=1&
 # Minimum requirements checked by 0_Check_Environment. The memory assigned to
 # the Docker VM is checked against MinDockerMemoryGB, or against
 # Get-WslMemoryTargetGB below where that is lower (RAM under 16 GB).
-$Script:MinFreeDiskGB     = 100   # free space on the system drive
+$Script:MinFreeDiskGB     = 100   # free space on the system drive, before the download
+$Script:MinFreeDiskAfterGB = 20   # the same once the image is there (only a warning)
 $Script:MinDockerMemoryGB = 8     # enough for the tutorial; more is not needed
 $Script:MinDockerDiskGB   = 60    # space available inside the Docker VM
 
@@ -81,6 +89,10 @@ $Script:ContainerReadyTimeout = 180   # until the image reports HEALTHCHECK "hea
 # A normal tab can be closed by accident with Ctrl+W, which hides the session
 # view mid-analysis. Set to $false to use the default browser instead.
 $Script:OpenInAppMode = $true
+
+# Archive that 9_Update_launcher installs: the published one, the same URL as in
+# INSTALL_windows.md. make_release.sh checks it against RELEASE_URL.
+$Script:UpdateUrl = 'https://www.lin4neuro.net/bmb-2027-launcher/bmb-2027-launcher-windows.zip'
 
 # Launcher version, from the VERSION.txt that make_release.sh puts next to the
 # .bat files. Absent when the scripts are run from the repository.
@@ -325,6 +337,63 @@ function Remove-LeftoverContainer {
     Write-Step '前回のコンテナが残っているので削除します...'
     docker rm -f $Script:ContainerName 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) { Write-Ok '削除しました。' } else { Write-Warn '削除するものはありませんでした。' }
+}
+
+# --- Older builds of the image -----------------------------------------------
+# The tag is always "latest", so a build that a later pull replaced is left
+# without a tag (<none>), still taking its full ~34 GB. 1_Download_Image offers
+# to remove these. An image that has any tag was named by the user and is never
+# touched, nor are images of other repositories.
+# -a is required: without it, Docker 29 does not list untagged images.
+#
+# With the containerd image store (the default of new Docker installs) a
+# replaced build also loses its repository name, so no listing by ImageRepo
+# finds it. 1_Download_Image therefore writes the ID down before every pull
+# (ImageHistory, next to the .bat files; ASCII).
+$Script:ImageHistory = Join-Path (Split-Path -Parent $PSScriptRoot) 'bmb_image_history.txt'
+
+# Write down an image ID. Failing (read-only folder) only means that this
+# build cannot be offered for removal later.
+function Add-ImageHistory {
+    param([string]$Id)
+    if (-not $Id) { return }
+    try {
+        if (Test-Path -LiteralPath $Script:ImageHistory) {
+            if (@(Get-Content -LiteralPath $Script:ImageHistory -ErrorAction Stop) -contains $Id) { return }
+        }
+        Add-Content -LiteralPath $Script:ImageHistory -Value $Id -Encoding Ascii -ErrorAction Stop
+    } catch { }
+}
+
+# Full IDs of the older builds, without duplicates.
+function Get-OldImageIds {
+    $cur = Get-ImageId
+    $ids = @(docker images -a $Script:ImageRepo --no-trunc --format '{{.ID}}' 2>$null)
+    if (Test-Path -LiteralPath $Script:ImageHistory) {
+        $ids += @(Get-Content -LiteralPath $Script:ImageHistory -ErrorAction SilentlyContinue)
+    }
+    $ids = @($ids | Where-Object { $_ } | ForEach-Object { $_.Trim() } |
+             Where-Object { $_ -like 'sha256:*' -and $_ -ne $cur } | Sort-Object -Unique)
+    $old = foreach ($id in $ids) {
+        # Fails for a remembered image that is gone.
+        $tags = docker image inspect -f '{{range .RepoTags}}{{.}} {{end}}' $id 2>$null
+        if ($LASTEXITCODE -eq 0 -and -not "$tags".Trim()) { $id }
+    }
+    return @($old)
+}
+
+# $true if the container (running or not) was created from an older build.
+function Test-ContainerUsesOldImage {
+    $img = docker inspect -f '{{.Image}}' $Script:ContainerName 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $img) { return $false }
+    return ((Get-OldImageIds) -contains ($img | Select-Object -First 1).Trim())
+}
+
+# Remove the older builds. No -f, so an image that a container still uses
+# stays. $true if none of the older builds is left.
+function Remove-OldImages {
+    foreach ($id in @(Get-OldImageIds)) { docker image rm $id 2>$null | Out-Null }
+    return (@(Get-OldImageIds).Count -eq 0)
 }
 
 # =============================================================================

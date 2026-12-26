@@ -53,21 +53,42 @@ release_built_versions() {
     done
 }
 
-# Today's date, or date.2, .3, ... if an archive here already has that version.
+# Today's date, or the number after the highest one an archive here has for
+# today (date, date.2, date.3, ...). Never a lower free one: 9_Update_launcher
+# only installs a version that is newer than the participant's.
 release_next_version() {
-    local base v n=1 built
+    local base v n max=0
     base="$(date +%Y.%m.%d)"
-    built="$(release_built_versions)"
-    v="$base"
-    while printf '%s\n' "$built" | grep -qx "$v"; do
-        n=$((n + 1))
-        v="$base.$n"
+    for v in $(release_built_versions); do
+        case "$v" in
+            "$base")   n=1 ;;
+            "$base".*) n="${v##*.}" ;;
+            *)         continue ;;
+        esac
+        [ "$n" -gt "$max" ] && max="$n"
     done
-    printf '%s' "$v"
+    if [ "$max" -eq 0 ]; then printf '%s' "$base"; else printf '%s' "$base.$((max + 1))"; fi
+}
+
+# The download URLs in the launchers (9_Update_launcher) and in INSTALL_*.md
+# must be the ones the archives are published at.
+release_check_urls() {
+    local o url f
+    for o in macos linux windows; do
+        url="$RELEASE_URL/bmb-2027-launcher-$o"
+        case "$o" in
+            windows) url="$url.zip";    f="lib/common.ps1" ;;
+            *)       url="$url.tar.gz"; f="lib/common.sh" ;;
+        esac
+        for f in "bmb-2027-launcher-$o/$f" "INSTALL_$o.md"; do
+            grep -qF "$url" "$RELEASE_HERE/$f" || release_fail "$f does not have the download URL $url"
+        done
+    done
 }
 
 # Fill in RELEASE_* if make_release.sh did not.
 release_init() {
+    release_check_urls
     : "${RELEASE_VERSION:=$(release_next_version)}"
     : "${RELEASE_BUILT:=$(date '+%Y-%m-%d %H:%M %Z')}"
     if [ -z "${RELEASE_COMMIT:-}" ]; then
@@ -139,8 +160,8 @@ release_copy_clean() {
     else
         cp -Rp "$1" "$2"
     fi
-    # Leftovers from Finder and from test runs of 0_Check_Environment.
-    find "$2" \( -name .DS_Store -o -name '._*' -o -name bmb_check_result.txt \) -delete
+    # Leftovers from Finder and from test runs of the launcher.
+    find "$2" \( -name .DS_Store -o -name '._*' -o -name bmb_check_result.txt -o -name bmb_image_history.txt \) -delete
 }
 
 # Directories and scripts 755, everything else 644. The working copy may be
@@ -179,6 +200,7 @@ release_verify_tar_gz() {
     echo "$list" | grep -q '/\._' && release_fail "AppleDouble (._*) entries in the archive"
     echo "$list" | grep -q 'DS_Store' && release_fail ".DS_Store in the archive"
     echo "$list" | grep -q 'bmb_check_result' && release_fail "bmb_check_result.txt in the archive"
+    echo "$list" | grep -q 'bmb_image_history' && release_fail "bmb_image_history.txt in the archive"
     tar -tzf "$out" | grep -qv "^$name\(/\|$\)" && release_fail "entry outside $name/"
     echo "$list" | grep -E '\.(command|sh)$' | grep -qv '^-rwxr-xr-x' && release_fail "script without the executable bit"
 

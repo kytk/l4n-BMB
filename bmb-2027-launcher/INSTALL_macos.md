@@ -12,7 +12,7 @@ macOS のセキュリティ機能（Gatekeeper）によってランチャーを�
 2. **次の 1 行をコピーしてターミナルに貼り付け、`return` を押します。**
 
    ```
-   set -o pipefail; curl -fsSL https://REPLACE-ME/bmb-2027-launcher/bmb-2027-launcher-macos.tar.gz | tar xz -C ~ && open ~/bmb-2027-launcher-macos
+   set -o pipefail; curl -fsSL https://www.lin4neuro.net/bmb-2027-launcher/bmb-2027-launcher-macos.tar.gz | tar xz -C ~ && open ~/bmb-2027-launcher-macos
    ```
 
    ホームフォルダに `bmb-2027-launcher-macos` フォルダができ、Finder で開きます。
@@ -27,6 +27,7 @@ macOS のセキュリティ機能（Gatekeeper）によってランチャーを�
    | `2_Use_Terminal.command` | 解析環境の起動中に、コマンドで作業するためのターミナルを開く |
    | `3_Stop_Lin4Neuro.command` | 講習のたびに、解析環境を終了する |
    | `4_Configure_Docker.command` | 環境チェックで「メモリが足りない」「Rosetta が使われていない」と出たときに、Docker の設定を変更する（もう一度実行すると元に戻せます） |
+   | `9_Update_launcher.command` | ランチャー自体を新しい版に更新する |
 
    ターミナルはもう閉じてかまいません。
 
@@ -87,7 +88,12 @@ APFS 形式のドライブは Windows では読み書きできません。
 
 ## ランチャーを新しくするとき
 
-同じ 1 行をもう一度実行してください。ランチャーのファイルが上書きされます。
+`9_Update_launcher.command` をダブルクリックしてください。公開されている最新の版を調べ、新しい版が
+あれば、確認のうえで更新します。共有フォルダと解析環境（イメージ）は変更しません。
+「解析環境も新しくなりました」と表示されたら、続けて `1_Download_Image.command` を実行してください。
+
+フォルダに `9_Update_launcher.command` がない場合（以前の版）や、更新がうまくいかない場合は、
+入手したときと同じ 1 行をもう一度実行してください。ランチャーのファイルが上書きされます。
 `bmb_check_result.txt`（環境チェックの結果）はそのまま残ります。
 
 ## うまくいかないとき

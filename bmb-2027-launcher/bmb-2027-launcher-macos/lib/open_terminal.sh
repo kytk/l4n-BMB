@@ -46,7 +46,8 @@ if ! docker exec "$CONTAINER_NAME" sh -c 'command -v tmux' >/dev/null 2>&1; then
 fi
 print_terminal_notes
 
-docker exec -it \
+# DOCKER_CLI_HINTS=false: no "What's next: Try Docker Debug" after the shell ends.
+DOCKER_CLI_HINTS=false docker exec -it \
   -u "$TERMINAL_USER" \
   -w "$CONTAINER_SHARE" \
   -e "DISPLAY=${CONTAINER_DISPLAY}" \

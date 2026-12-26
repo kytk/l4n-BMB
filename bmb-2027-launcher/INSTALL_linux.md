@@ -9,7 +9,7 @@ Docker Engine（Docker Desktop ではなく）がインストールされ、
 1. **ターミナルで次の 1 行を実行します。**
 
    ```
-   set -o pipefail; curl -fsSL https://REPLACE-ME/bmb-2027-launcher/bmb-2027-launcher-linux.tar.gz | tar xz -C ~ && cd ~/bmb-2027-launcher-linux
+   set -o pipefail; curl -fsSL https://www.lin4neuro.net/bmb-2027-launcher/bmb-2027-launcher-linux.tar.gz | tar xz -C ~ && cd ~/bmb-2027-launcher-linux
    ```
 
    ホームフォルダに `bmb-2027-launcher-linux` フォルダができます。
@@ -24,6 +24,7 @@ Docker Engine（Docker Desktop ではなく）がインストールされ、
    | `bash 2_Start_Lin4Neuro_CPU.sh [共有フォルダ]` | 解析のたびに、解析環境を CPU 版で起動する（GPU がないとき） |
    | `bash 2_Use_Terminal.sh` | 解析環境の起動中に、コンテナの中のシェルを開く |
    | `bash 3_Stop_Lin4Neuro.sh` | 解析環境を終了する |
+   | `bash 9_Update_launcher.sh` | ランチャー自体を新しい版に更新する |
 
    共有フォルダを省略すると、起動のときに入力を求められます。
 
@@ -53,5 +54,10 @@ Lin4Neuro は起動のたびに、共有フォルダの中身の所有者を UID
 
 ## ランチャーを新しくするとき
 
-同じ 1 行をもう一度実行してください。ランチャーのファイルが上書きされます。
+`bash 9_Update_launcher.sh` を実行してください。公開されている最新の版を調べ、新しい版が
+あれば、確認のうえで更新します。共有フォルダと解析環境（イメージ）は変更しません。
+「解析環境も新しくなりました」と表示されたら、続けて `bash 1_Download_Image.sh` を実行してください。
+
+フォルダに `9_Update_launcher.sh` がない場合（以前の版）や、更新がうまくいかない場合は、
+入手したときと同じ 1 行をもう一度実行してください。ランチャーのファイルが上書きされます。
 `bmb_check_result.txt`（環境チェックの結果）はそのまま残ります。

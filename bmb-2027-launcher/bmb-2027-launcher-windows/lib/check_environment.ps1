@@ -56,14 +56,12 @@ Add-Line ''
 # Disk space on the system drive
 # ---------------------------------------------------------------------------
 Add-Line '[ディスク空き容量]'
+$freeGB = $null
 try {
     $sysDrive = ($env:SystemDrive).TrimEnd(':')
     $vol = Get-Volume -DriveLetter $sysDrive -ErrorAction Stop
     $freeGB = [math]::Round($vol.SizeRemaining / 1GB, 1)
     Add-Line ("  {0} ドライブ  : 空き {1} GB / 全体 {2} GB" -f $sysDrive, $freeGB, [math]::Round($vol.Size / 1GB, 1))
-    if ($freeGB -lt $Script:MinFreeDiskGB) {
-        Add-Problem ("{0} ドライブの空きが {1} GB しかありません。{2} GB 以上必要です (イメージだけで約 {3} GB 使います)。" -f $sysDrive, $freeGB, $Script:MinFreeDiskGB, $Script:ImageDiskGB)
-    }
 } catch {
     Add-Line '  (ディスク情報を取得できませんでした)'
 }
@@ -186,24 +184,19 @@ if (-not (Test-DockerInstalled)) {
     $clientVersion = (docker --version 2>$null | Out-String).Trim()
     Add-Line ("  クライアント : {0}" -f $clientVersion)
 
-    # Offer to start Docker Desktop from here. Without a running engine the
-    # rest of this section (VM memory, VM disk, whether the image is present)
+    # Start Docker Desktop from here, without a choice. Without a running engine
+    # the rest of this section (VM memory, VM disk, whether the image is present)
     # cannot be measured at all, so a report that stops at "not running" tells
     # a tutor almost nothing.
     $dockerWasStarted = $false
     if (-not (Test-DockerRunning)) {
         Write-Host ''
-        $answer = Show-Dialog -Buttons 'YesNo' -Icon 'Question' -Message @"
-Docker が起動していません。
+        Show-Dialog -Message @"
+このチェックには Docker が必要です。
 
-チェックを最後まで行うには Docker Desktop を起動する必要があります。
-いま起動しますか? (最大 $($Script:DockerStartTimeout) 秒かかります)
-"@
-        if ($answer -eq 'Yes') {
-            $dockerWasStarted = Confirm-DockerReady
-        } else {
-            Write-Warn 'Docker Desktop を起動せずにチェックを続けます。'
-        }
+Docker Desktop を起動します。最大 $([int]($Script:DockerStartTimeout / 60)) 分ほどかかります。
+"@ | Out-Null
+        $dockerWasStarted = Confirm-DockerReady
     }
 
     if (-not (Test-DockerRunning)) {
@@ -260,8 +253,9 @@ Docker が起動していません。
                 $availGB = [math]::Round([double]$cols[3] / 1MB, 1)   # df -P reports 1K blocks
                 $sizeGB  = [math]::Round([double]$cols[1] / 1MB, 1)
                 Add-Line ("    空き {0} GB / 全体 {1} GB" -f $availGB, $sizeGB)
-                if ($availGB -lt $Script:MinDockerDiskGB) {
-                    Add-Problem ("Docker が使える空き容量が {0} GB しかありません。イメージに約 {1} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、'docker system prune -a' で空けてください。" -f $availGB, $Script:ImageDiskGB)
+                # Only before the download: afterwards the image is already in there.
+                if (-not (Test-ImageExists) -and $availGB -lt $Script:MinDockerDiskGB) {
+                    Add-Problem ("Docker が使える空き容量が {0} GB しかありません。イメージに約 {1} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、Images 画面で使わないイメージを選んで削除してください。" -f $availGB, $Script:ImageDiskGB)
                 }
             }
         } else {
@@ -323,6 +317,22 @@ if ($hostGpus.Count -eq 0) {
 Add-Line ''
 
 # ---------------------------------------------------------------------------
+# Disk space, judged here because only a running Docker can tell whether the
+# image is already downloaded: then the 100 GB for it are no longer needed.
+# ---------------------------------------------------------------------------
+if ($null -ne $freeGB) {
+    # If Docker could not be started, nobody knows whether the image is there:
+    # judge by the lower limit, which holds in both cases.
+    if ((Test-DockerInstalled) -and ((Test-ImageExists) -or -not (Test-DockerRunning))) {
+        if ($freeGB -lt $Script:MinFreeDiskAfterGB) {
+            Add-Warning ("{0} ドライブの空きが {1} GB しかありません。解析の結果を保存するため、{2} GB 以上空けておくことをおすすめします。" -f $sysDrive, $freeGB, $Script:MinFreeDiskAfterGB)
+        }
+    } elseif ($freeGB -lt $Script:MinFreeDiskGB) {
+        Add-Problem ("{0} ドライブの空きが {1} GB しかありません。{2} GB 以上必要です (イメージだけで約 {3} GB 使います)。" -f $sysDrive, $freeGB, $Script:MinFreeDiskGB, $Script:ImageDiskGB)
+    }
+}
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 Add-Line '[判定]'
@@ -355,11 +365,21 @@ bmb_check_result.txt をチュートリアルのサポートに送ってくだ�
 } elseif ($warnings.Count -gt 0) {
     Exit-WithPause -Message 'チェックが終わりました (注意事項があります)。上の内容をご確認ください。' -Code 0
 } else {
+    if (Test-ImageExists) {
+        $nextStep = @"
+チュートリアル環境はダウンロード済みです。
+「2_Start_Lin4Neuro_GPU」か「2_Start_Lin4Neuro_CPU」で起動できます。
+"@
+    } else {
+        $nextStep = @"
+次の手順: 「1_Download_Image」を実行して、チュートリアル環境を
+ダウンロードしてください ($($Script:ImageSizeText)、$($Script:ImageTimeText))。
+"@
+    }
     Show-Dialog -Message @"
 このパソコンは必要な条件を満たしています。
 
-次の手順: 「1_Download_Image」を実行して、チュートリアル環境を
-ダウンロードしてください ($($Script:ImageSizeText)、$($Script:ImageTimeText))。
+$nextStep
 "@ | Out-Null
     Exit-WithPause -Message 'チェックが終わりました。' -Code 0
 }

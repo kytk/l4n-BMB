@@ -16,6 +16,49 @@ if ! confirm_docker_ready; then
 fi
 
 # ---------------------------------------------------------------------------
+# [1b] Remove older builds BEFORE the download (see old_image_ids)
+# ---------------------------------------------------------------------------
+OLD_IDS="$(old_image_ids)"
+if [ -n "$OLD_IDS" ]; then
+  OLD_COUNT="$(printf '%s\n' "$OLD_IDS" | wc -l | tr -d ' ')"
+  RUNNING_NOTE=""
+  if container_uses_old_image && [ "$(get_container_state)" = "running" ]; then
+    RUNNING_NOTE="
+以前の版の Lin4Neuro が起動中です。削除する前に終了します。
+作業中のファイルは、先に共有フォルダに保存してください。
+"
+  fi
+  ANSWER="$(show_dialog "以前のチュートリアル環境がこの Mac に残っています:
+
+  ${IMAGE_REPO} の以前の版 ${OLD_COUNT} 個
+
+もう使わないので、削除して構いません。残しておくと、ディスクの空きが
+足りなくなるおそれがあります。共有フォルダのファイルは削除されません。
+${RUNNING_NOTE}
+削除しますか?" yesno note)"
+
+  if [ "$ANSWER" = "Yes" ]; then
+    if container_uses_old_image; then
+      if [ "$(get_container_state)" = "running" ]; then
+        write_step "以前の版の Lin4Neuro を終了しています..."
+        docker stop "$CONTAINER_NAME" >/dev/null 2>&1
+      fi
+      docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1
+    fi
+    write_step "以前の版を削除しています..."
+    if remove_old_images; then
+      write_ok "削除しました。"
+    else
+      write_warn "一部を削除できませんでした。ダウンロードはこのまま続けます。"
+      write_info "あとで Docker Desktop の Images 画面から <none> の行を削除してください。"
+    fi
+  else
+    write_warn "以前の版を残したまま続けます。ディスクの空きにご注意ください。"
+  fi
+  printf '\n'
+fi
+
+# ---------------------------------------------------------------------------
 # [2] Confirm - a first download is long and large, an update usually is not
 # ---------------------------------------------------------------------------
 # The tag is "latest", and the image behind it is rebuilt
@@ -23,6 +66,7 @@ fi
 # current: always ask Docker Hub, and let it transfer only the layers that
 # actually changed. The ID taken here is compared with the one after the pull.
 BEFORE_ID="$(get_image_id)"
+remember_image_id "$BEFORE_ID"   # to find it again if the pull replaces it
 
 if [ -n "$BEFORE_ID" ]; then
   ANSWER="$(show_dialog "チュートリアル用のイメージはすでにこの Mac にあります:

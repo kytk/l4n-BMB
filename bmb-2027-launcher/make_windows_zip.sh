@@ -77,6 +77,7 @@ echo
 echo "$LIST" | grep -q '__MACOSX\|/\._\|^\._' && fail "macOS metadata in the archive"
 echo "$LIST" | grep -q 'DS_Store' && fail ".DS_Store in the archive"
 echo "$LIST" | grep -q 'bmb_check_result' && fail "bmb_check_result.txt in the archive"
+echo "$LIST" | grep -q 'bmb_image_history' && fail "bmb_image_history.txt in the archive"
 echo "$LIST" | grep -q "^$NAME/" && fail "top-level $NAME/ folder in the archive"
 
 # Extract and compare byte for byte with what was packed. On a Mac, tar is

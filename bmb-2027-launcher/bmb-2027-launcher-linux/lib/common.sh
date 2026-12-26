@@ -51,7 +51,8 @@ MIN_NVIDIA_DRIVER=570
 VNC_PASSWORD="lin4neuro"
 VNC_URL="http://127.0.0.1:${HOST_PORT}/vnc.html?resize=scale&autoconnect=1&password=${VNC_PASSWORD}"
 
-MIN_FREE_DISK_GB=100     # free space on /
+MIN_FREE_DISK_GB=100     # free space on /, before the download
+MIN_FREE_DISK_AFTER_GB=20 # the same once the image is there (only a warning)
 MIN_MEMORY_GB=8          # Docker uses the host's memory directly
 MIN_DOCKER_DISK_GB=60    # free space where Docker keeps its images
 
@@ -61,6 +62,10 @@ CONTAINER_READY_TIMEOUT=180
 # Open noVNC in a borderless Chrome/Chromium/Edge app window if one is
 # installed, so that Ctrl+W cannot close the session view by accident.
 OPEN_IN_APP_MODE="true"
+
+# Archive that 9_Update_launcher installs: the published one, the same URL as in
+# INSTALL_linux.md. make_release.sh checks it against RELEASE_URL.
+UPDATE_URL="https://www.lin4neuro.net/bmb-2027-launcher/bmb-2027-launcher-linux.tar.gz"
 
 LAUNCHER_VERSION="$(sed -n 's/^version:[[:space:]]*//p' "$(dirname "${BASH_SOURCE[0]}")/../VERSION.txt" 2>/dev/null | tr -d '\r' | head -1)"
 [ -n "$LAUNCHER_VERSION" ] || LAUNCHER_VERSION="dev"
@@ -187,7 +192,9 @@ explain_docker_group() {
 }
 
 # Make sure the Docker engine answers: offer to start the service if it is
-# stopped and poll until it is up. Returns 0 on success.
+# stopped and poll until it is up. Returns 0 on success. With
+# DOCKER_REQUIRED="true" (0_Check_Environment) it is not a question: Enter
+# goes on to sudo.
 confirm_docker_ready() {
   if ! test_docker_installed; then
     write_block "Docker がインストールされていないようです。
@@ -210,7 +217,12 @@ confirm_docker_ready() {
   _state="$(docker_service_state)"
   if [ -n "$_state" ] && [ "$_state" != "active" ]; then
     write_warn "Docker が起動していません (状態: ${_state})。"
-    if ! ask_yes_no "Docker を起動しますか? (sudo のパスワードを聞かれます)"; then
+    if [ "${DOCKER_REQUIRED:-}" = "true" ]; then
+      [ -t 0 ] || return 1
+      write_info "このチェックには Docker が必要です。Docker を起動します (最大 $((DOCKER_START_TIMEOUT / 60)) 分ほどかかります)。"
+      printf '%s    Enter キーを押してください (続けて sudo のパスワードを聞かれることがあります): %s' "$C_YELLOW" "$C_OFF"
+      read -r _reply || return 1
+    elif ! ask_yes_no "Docker を起動しますか? (sudo のパスワードを聞かれることがあります)"; then
       return 1
     fi
     if ! sudo systemctl start docker; then
@@ -261,6 +273,57 @@ remove_leftover_container() {
   else
     write_warn "削除するものはありませんでした。"
   fi
+}
+
+# --- Older builds of the image -----------------------------------------------
+# The tag is always "latest", so a build that a later pull replaced is left
+# without a tag (<none>), still taking its full ~34 GB. 1_Download_Image offers
+# to remove these. An image that has any tag was named by the user and is never
+# touched, nor are images of other repositories.
+# -a is required: without it, Docker 29 does not list untagged images.
+#
+# With the containerd image store (the default of new Docker 29 installs) a
+# replaced build also loses its repository name, so no listing by IMAGE_REPO
+# finds it. 1_Download_Image therefore writes the ID down before every pull
+# (IMAGE_HISTORY, next to the launcher scripts).
+IMAGE_HISTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/bmb_image_history.txt"
+
+# Write down an image ID. Failing (read-only folder) only means that this
+# build cannot be offered for removal later.
+remember_image_id() {
+  [ -n "$1" ] || return 0
+  grep -qxF "$1" "$IMAGE_HISTORY" 2>/dev/null && return 0
+  { printf '%s\n' "$1" >> "$IMAGE_HISTORY"; } 2>/dev/null
+  return 0
+}
+
+# Full IDs of the older builds, one per line, no duplicates.
+old_image_ids() {
+  _cur="$(get_image_id)"
+  { docker images -a "$IMAGE_REPO" --no-trunc --format '{{.ID}}' 2>/dev/null
+    grep '^sha256:' "$IMAGE_HISTORY" 2>/dev/null; } | sort -u |
+    while IFS= read -r _id; do
+      [ "$_id" = "$_cur" ] && continue
+      # Fails for a remembered image that is gone.
+      _tags="$(docker image inspect -f '{{range .RepoTags}}{{.}} {{end}}' "$_id" 2>/dev/null)" || continue
+      [ -z "$_tags" ] && printf '%s\n' "$_id"
+    done
+  return 0
+}
+
+# 0 if the container (running or not) was created from an older build.
+container_uses_old_image() {
+  _cimg="$(docker inspect -f '{{.Image}}' "$CONTAINER_NAME" 2>/dev/null)"
+  [ -n "$_cimg" ] && old_image_ids | grep -qxF "$_cimg"
+}
+
+# Remove the older builds. No -f, so an image that a container still uses
+# stays. 0 if none of the older builds is left.
+remove_old_images() {
+  old_image_ids | while IFS= read -r _id; do
+    docker image rm "$_id" >/dev/null 2>&1
+  done
+  [ -z "$(old_image_ids)" ]
 }
 
 # =============================================================================

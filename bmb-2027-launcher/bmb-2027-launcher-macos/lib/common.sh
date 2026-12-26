@@ -62,7 +62,8 @@ VNC_URL="http://127.0.0.1:${HOST_PORT}/vnc.html?resize=scale&autoconnect=1&passw
 # Minimum requirements checked by 0_Check_Environment. The memory assigned to
 # the Docker VM is checked against MIN_DOCKER_MEMORY_GB, or against
 # docker_memory_target_gb below where that is lower (RAM under 16 GB).
-MIN_FREE_DISK_GB=100     # free space on the startup disk
+MIN_FREE_DISK_GB=100     # free space on the startup disk, before the download
+MIN_FREE_DISK_AFTER_GB=20 # the same once the image is there (only a warning)
 MIN_DOCKER_MEMORY_GB=8   # enough for the tutorial; more is not needed
 MIN_DOCKER_DISK_GB=60    # space available inside the Docker VM
 
@@ -74,6 +75,10 @@ CONTAINER_READY_TIMEOUT=180  # until the image reports HEALTHCHECK "healthy"
 # A normal tab can be closed by accident with Cmd+W, which hides the session
 # view mid-analysis. Set to "false" to use the default browser instead.
 OPEN_IN_APP_MODE="true"
+
+# Archive that 9_Update_launcher installs: the published one, the same URL as in
+# INSTALL_macos.md. make_release.sh checks it against RELEASE_URL.
+UPDATE_URL="https://www.lin4neuro.net/bmb-2027-launcher/bmb-2027-launcher-macos.tar.gz"
 
 # Launcher version, from the VERSION.txt that make_release.sh puts next to the
 # .command files. Absent when the scripts are run from the repository.
@@ -261,6 +266,57 @@ remove_leftover_container() {
   else
     write_warn "削除するものはありませんでした。"
   fi
+}
+
+# --- Older builds of the image -----------------------------------------------
+# The tag is always "latest", so a build that a later pull replaced is left
+# without a tag (<none>), still taking its full ~34 GB. 1_Download_Image offers
+# to remove these. An image that has any tag was named by the user and is never
+# touched, nor are images of other repositories.
+# -a is required: without it, Docker 29 does not list untagged images.
+#
+# With the containerd image store (the default of new Docker 29 installs) a
+# replaced build also loses its repository name, so no listing by IMAGE_REPO
+# finds it. 1_Download_Image therefore writes the ID down before every pull
+# (IMAGE_HISTORY, next to the launcher scripts).
+IMAGE_HISTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/bmb_image_history.txt"
+
+# Write down an image ID. Failing (read-only folder) only means that this
+# build cannot be offered for removal later.
+remember_image_id() {
+  [ -n "$1" ] || return 0
+  grep -qxF "$1" "$IMAGE_HISTORY" 2>/dev/null && return 0
+  { printf '%s\n' "$1" >> "$IMAGE_HISTORY"; } 2>/dev/null
+  return 0
+}
+
+# Full IDs of the older builds, one per line, no duplicates.
+old_image_ids() {
+  _cur="$(get_image_id)"
+  { docker images -a "$IMAGE_REPO" --no-trunc --format '{{.ID}}' 2>/dev/null
+    grep '^sha256:' "$IMAGE_HISTORY" 2>/dev/null; } | sort -u |
+    while IFS= read -r _id; do
+      [ "$_id" = "$_cur" ] && continue
+      # Fails for a remembered image that is gone.
+      _tags="$(docker image inspect -f '{{range .RepoTags}}{{.}} {{end}}' "$_id" 2>/dev/null)" || continue
+      [ -z "$_tags" ] && printf '%s\n' "$_id"
+    done
+  return 0
+}
+
+# 0 if the container (running or not) was created from an older build.
+container_uses_old_image() {
+  _cimg="$(docker inspect -f '{{.Image}}' "$CONTAINER_NAME" 2>/dev/null)"
+  [ -n "$_cimg" ] && old_image_ids | grep -qxF "$_cimg"
+}
+
+# Remove the older builds. No -f, so an image that a container still uses
+# stays. 0 if none of the older builds is left.
+remove_old_images() {
+  old_image_ids | while IFS= read -r _id; do
+    docker image rm "$_id" >/dev/null 2>&1
+  done
+  [ -z "$(old_image_ids)" ]
 }
 
 test_docker_desktop_process() {

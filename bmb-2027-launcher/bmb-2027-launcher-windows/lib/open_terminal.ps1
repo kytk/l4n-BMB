@@ -61,6 +61,9 @@ try {
     # No real console (e.g. run from an IDE): chcp above is enough, go on.
 }
 
+# No "What's next: Try Docker Debug" after the shell ends.
+$env:DOCKER_CLI_HINTS = 'false'
+
 # A native command: PowerShell hands it this console as it is, so -it gets a
 # real terminal (colours, Tab completion, Ctrl+C, window resizing).
 docker exec -it `

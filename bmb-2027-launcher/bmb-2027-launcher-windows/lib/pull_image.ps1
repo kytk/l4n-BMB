@@ -16,6 +16,51 @@ if (-not (Confirm-DockerReady)) {
 }
 
 # ---------------------------------------------------------------------------
+# [1b] Remove older builds BEFORE the download (see Get-OldImageIds)
+# ---------------------------------------------------------------------------
+$oldIds = @(Get-OldImageIds)
+if ($oldIds.Count -gt 0) {
+    $usesOld = Test-ContainerUsesOldImage
+    $runningNote = ''
+    if ($usesOld -and (Get-ContainerState) -eq 'running') {
+        $runningNote = @"
+
+以前の版の Lin4Neuro が起動中です。削除する前に終了します。
+作業中のファイルは、先に共有フォルダに保存してください。
+"@
+    }
+    $answer = Show-Dialog -Buttons 'YesNo' -Icon 'Question' -Message @"
+以前のチュートリアル環境がこのパソコンに残っています:
+
+  $($Script:ImageRepo) の以前の版 $($oldIds.Count) 個
+
+もう使わないので、削除して構いません。残しておくと、ディスクの空きが
+足りなくなるおそれがあります。共有フォルダのファイルは削除されません。
+$runningNote
+削除しますか?
+"@
+    if ($answer -eq 'Yes') {
+        if ($usesOld) {
+            if ((Get-ContainerState) -eq 'running') {
+                Write-Step '以前の版の Lin4Neuro を終了しています...'
+                docker stop $Script:ContainerName 2>$null | Out-Null
+            }
+            docker rm -f $Script:ContainerName 2>$null | Out-Null
+        }
+        Write-Step '以前の版を削除しています...'
+        if (Remove-OldImages) {
+            Write-Ok '削除しました。'
+        } else {
+            Write-Warn '一部を削除できませんでした。ダウンロードはこのまま続けます。'
+            Write-Info "あとで Docker Desktop の Images 画面から <none> の行を削除してください。"
+        }
+    } else {
+        Write-Warn '以前の版を残したまま続けます。ディスクの空きにご注意ください。'
+    }
+    Write-Host ''
+}
+
+# ---------------------------------------------------------------------------
 # [2] Confirm - a first download is long and large, an update usually is not
 # ---------------------------------------------------------------------------
 # The tag is "latest", and the image behind it is rebuilt
@@ -23,6 +68,7 @@ if (-not (Confirm-DockerReady)) {
 # current: always ask Docker Hub, and let it transfer only the layers that
 # actually changed. The ID taken here is compared with the one after the pull.
 $beforeId = Get-ImageId
+Add-ImageHistory $beforeId   # to find it again if the pull replaces it
 
 if ($beforeId) {
     $answer = Show-Dialog -Buttons 'YesNo' -Icon 'Question' -Message @"

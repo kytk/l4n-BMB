@@ -81,9 +81,6 @@ $(df_gb /)
 EOF
 if [ -n "$AVAIL_GB" ]; then
   add_line "  /            : 空き ${AVAIL_GB} GB / 全体 ${SIZE_GB} GB"
-  if [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_GB" ]; then
-    add_problem "/ の空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで約 ${IMAGE_DISK_GB} GB 使います)。"
-  fi
 fi
 # The home folder (where the share folder usually is) may be another filesystem.
 if [ "$(df -P "$HOME" 2>/dev/null | awk 'NR==2{print $1}')" != "$(df -P / 2>/dev/null | awk 'NR==2{print $1}')" ]; then
@@ -119,6 +116,7 @@ else
   DOCKER_WAS_STARTED="false"
   if ! test_docker_running && ! test_docker_permission_denied; then
     printf '\n'
+    DOCKER_REQUIRED="true"   # not a question: nothing below works without it
     if confirm_docker_ready; then DOCKER_WAS_STARTED="true"; fi
   fi
 
@@ -154,7 +152,7 @@ EOF
       if [ -n "$D_AVAIL" ]; then
         add_line "  保存先の空き : ${D_AVAIL} GB / 全体 ${D_SIZE} GB"
         if ! test_image_exists && [ "$D_AVAIL" -lt "$MIN_DOCKER_DISK_GB" ]; then
-          add_problem "Docker の保存先 (${ROOT}) の空きが ${D_AVAIL} GB しかありません。イメージに約 ${IMAGE_DISK_GB} GB 必要です。'docker system prune -a' などで空けてください。"
+          add_problem "Docker の保存先 (${ROOT}) の空きが ${D_AVAIL} GB しかありません。イメージに約 ${IMAGE_DISK_GB} GB 必要です。'docker images' で確認し、使わないイメージを 'docker image rm' で削除してください。"
         fi
       else
         add_line "  保存先の空き : 測定できませんでした"
@@ -215,6 +213,22 @@ fi
 add_line ""
 
 # ---------------------------------------------------------------------------
+# Disk space, judged here because only a running Docker can tell whether the
+# image is already downloaded: then the 100 GB for it are no longer needed.
+# ---------------------------------------------------------------------------
+if [ -n "${AVAIL_GB:-}" ]; then
+  # If Docker could not be started, nobody knows whether the image is there:
+  # judge by the lower limit, which holds in both cases.
+  if test_image_exists || { test_docker_installed && ! test_docker_running; }; then
+    if [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_AFTER_GB" ]; then
+      add_warning "/ の空きが ${AVAIL_GB} GB しかありません。解析の結果を保存するため、${MIN_FREE_DISK_AFTER_GB} GB 以上空けておくことをおすすめします。"
+    fi
+  elif [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_GB" ]; then
+    add_problem "/ の空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで約 ${IMAGE_DISK_GB} GB 使います)。"
+  fi
+fi
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 add_line "[判定]"
@@ -236,7 +250,12 @@ bmb_check_result.txt をチュートリアルのチャットに送ってくだ�
 elif [ "$WARNINGS" -gt 0 ]; then
   finish "チェックが終わりました (注意事項があります)。上の内容をご確認ください。" 0
 else
-  write_block "次の手順: 「1_Download_Image.sh」を実行して、チュートリアル環境を
+  if test_image_exists; then
+    write_block "チュートリアル環境はダウンロード済みです。
+「2_Start_Lin4Neuro_GPU.sh」か「2_Start_Lin4Neuro_CPU.sh」で起動できます。"
+  else
+    write_block "次の手順: 「1_Download_Image.sh」を実行して、チュートリアル環境を
 ダウンロードしてください (${IMAGE_SIZE_TEXT}、${IMAGE_TIME_TEXT})。"
+  fi
   finish "チェックが終わりました。" 0
 fi
