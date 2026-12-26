@@ -101,17 +101,15 @@ docker run -it \
 
 ### FreeSurfer License Setup
 
-FreeSurfer 6.0.1 requires the license file to be located at `/usr/local/freesurfer/6.0.1/license.txt`.
+Just save `license.txt` directly in your shared directory (the one mounted at `/home/brain/share`). No copying is needed: `/usr/local/freesurfer/6.0.1/license.txt` in the image is a symbolic link to `/home/brain/share/license.txt`.
 
-#### Method 1: Copy from host to container
+- The file name must be exactly `license.txt`. On Windows, make sure it is not saved as `license.txt.txt` (file extensions are hidden by default)
+- The license stays in your shared directory. Remove it before giving that directory to someone else
+
+If you use an older image without this link, or do not want to keep the license in the shared directory, copy it into the container from the host. Repeat this whenever you recreate the container:
+
 ```bash
 docker cp license.txt l4n-bmb:/usr/local/freesurfer/6.0.1/
-```
-
-#### Method 2: Copy from shared directory inside the container
-After accessing the container desktop, open a terminal and run:
-```bash
-sudo cp /home/brain/share/license.txt /usr/local/freesurfer/6.0.1/
 ```
 
 ### Processing BMB Data
@@ -240,7 +238,7 @@ To download Ubuntu packages from a nearby mirror, add `--build-arg UBUNTU_MIRROR
 - If GUI doesn't load, wait 30 seconds for all services to start
 - Check container logs: `docker logs l4n-bmb`
 - Restart container: `docker restart l4n-bmb`
-- Ensure FreeSurfer license is properly installed at `/usr/local/freesurfer/6.0.1/license.txt`
+- Ensure `license.txt` is directly in the shared directory and visible in the container as `/home/brain/share/license.txt`
 
 ---
 
@@ -341,17 +339,15 @@ docker run -it \
 
 ### FreeSurfer ライセンスの設定
 
-FreeSurfer 6.0.1 は、ライセンスファイルが `/usr/local/freesurfer/6.0.1/license.txt` に配置されている必要があります。
+`license.txt` を共有ディレクトリ（`/home/brain/share` にマウントするディレクトリ）の直下に置くだけです。コピーは必要ありません。イメージ内の `/usr/local/freesurfer/6.0.1/license.txt` は、`/home/brain/share/license.txt` へのシンボリックリンクになっています。
 
-#### 方法1: ホストからコンテナにコピー
+- ファイル名は `license.txt` にしてください。Windows では拡張子が表示されないため、`license.txt.txt` になっていないか確認してください
+- ライセンスは共有ディレクトリに残ります。共有ディレクトリを他の人に渡すときは、`license.txt` を除いてください
+
+このリンクがない以前のイメージを使う場合や、ライセンスを共有ディレクトリに置きたくない場合は、ホストからコンテナにコピーしてください。コンテナを作り直したときは、もう一度コピーが必要です。
+
 ```bash
 docker cp license.txt l4n-bmb:/usr/local/freesurfer/6.0.1/
-```
-
-#### 方法2: コンテナ内の共有ディレクトリからコピー
-コンテナのデスクトップにアクセスした後、ターミナルを開いて以下を実行：
-```bash
-sudo cp /home/brain/share/license.txt /usr/local/freesurfer/6.0.1/
 ```
 
 ### BMB データの処理
@@ -480,7 +476,7 @@ Ubuntu のパッケージを近くのミラーから取得するには、`--buil
 - GUIが読み込まれない場合は、すべてのサービスが開始されるまで30秒お待ちください
 - コンテナログを確認: `docker logs l4n-bmb`
 - コンテナを再起動: `docker restart l4n-bmb`
-- FreeSurferライセンスが `/usr/local/freesurfer/6.0.1/license.txt` に正しくインストールされていることを確認してください
+- `license.txt` が共有ディレクトリの直下にあり、コンテナ内で `/home/brain/share/license.txt` として見えることを確認してください
 
 ---
 

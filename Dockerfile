@@ -2,7 +2,7 @@
 
 # Dockerfile for kytk/l4n-bmb
 # Author: K. Nemoto
-# Date: 25 Dec 2026
+# Date: 26 Dec 2026
 # Description: kytk/l4n-hcppipelines plus the tools for the Brain/MINDS Beyond
 #              (BMB, "International Brain") dataset. Everything HCP Pipelines
 #              needs (FreeSurfer, FSL, MCR, Workbench, HCPpipelines) comes from
@@ -55,7 +55,7 @@
 # The base is pinned to a dated tag, so that a rebuild of the base never
 # changes BMB results silently. 261004: HCPpipelines v6.0.0, octave removed,
 # Qt6 xcb libraries for wb_view.
-ARG BASE_TAG=261222
+ARG BASE_TAG=261226
 
 # bcil-builder: clone bcil at a fixed commit and drop what the image does not
 # need *before* COPY --from (deleting in a later layer does not shrink it).
@@ -264,13 +264,10 @@ RUN set -ex && \
 # menu (without it, only the folder ~/.config/fcitx5 opens). The same setup
 # as docker-abis-2027 (noble), adapted to jammy.
 # The session's LANG and *_IM_MODULE variables are in build/vnc/supervisord.conf.
-# Contents-deb off (here and below): apt-file, in the base image, makes every
-# apt-get update fetch the Contents indexes too, several hundred MB unused here.
 RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     set -ex && \
     sh /tmp/apt-mirror.sh on && \
-    apt-get -o Acquire::IndexTargets::deb::Contents-deb::DefaultEnabled=false \
-      -o Acquire::IndexTargets::deb::Contents-deb-legacy::DefaultEnabled=false update && \
+    apt-get update && \
     apt-get install -y --no-install-recommends \
       fcitx5 fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 \
       fcitx5-frontend-qt5 fcitx5-config-qt && \
@@ -307,8 +304,7 @@ RUN --mount=type=bind,source=build/apt/apt-mirror.sh,target=/tmp/apt-mirror.sh \
     set -ex && \
     echo "$BASE_SUPERVISORD_SHA256  /etc/supervisor/conf.d/supervisord.conf" | sha256sum -c - && \
     sh /tmp/apt-mirror.sh on && \
-    apt-get -o Acquire::IndexTargets::deb::Contents-deb::DefaultEnabled=false \
-      -o Acquire::IndexTargets::deb::Contents-deb-legacy::DefaultEnabled=false update && \
+    apt-get update && \
     apt-get install -y --no-install-recommends tigervnc-standalone-server && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \

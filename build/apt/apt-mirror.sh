@@ -1,14 +1,15 @@
 #!/bin/sh
 # Point apt at an Ubuntu mirror from UBUNTU_MIRROR during docker build
 # Author: K. Nemoto
-# Version: 2.0.0
+# Version: 2.1.0
 #
 # Usage (inside a RUN that has ARG UBUNTU_MIRROR in scope):
 #   sh apt-mirror.sh on    save sources.list, archive.ubuntu.com -> mirror
 #   sh apt-mirror.sh off   restore the saved sources.list
+# In between, apt does not fetch the Contents indexes (see no_contents).
 #
 # UBUNTU_MIRROR:
-#   (empty, the default)   both do nothing, so apt keeps archive.ubuntu.com
+#   (empty, the default)   sources.list is not touched: archive.ubuntu.com
 #   auto                   try the mirrors in AUTO_MIRRORS below, in order
 #   URL [URL ...]          try these mirrors (http:// or https://), in order
 #
@@ -32,6 +33,14 @@ set -e
 list=/etc/apt/sources.list
 saved=/tmp/sources.list.orig
 probe=/tmp/apt-mirror-probe.list
+
+# apt-file (in l4n-hcppipelines) makes every apt-get update fetch the Contents
+# indexes as well: over 700 MB, which only "apt-file search" reads and which
+# took up to 17 minutes in one RUN on a slow mirror. "on" turns them off in
+# this file and "off" empties it, so the finished image keeps apt-file's own
+# setting. apt-get install never uses them. 99: read after 50apt-file.conf.
+# The legacy target is apt-file's fallback, fetched if only the first is off.
+no_contents=/etc/apt/apt.conf.d/99apt-mirror-no-contents
 
 # Mirrors in Japan for UBUNTU_MIRROR=auto, all serving both http and https
 AUTO_MIRRORS="https://ftp.riken.jp/Linux/ubuntu
@@ -94,6 +103,10 @@ try_mirror() {
 
 case "$1" in
 on)
+    cat > "${no_contents}" <<'EOC'
+Acquire::IndexTargets::deb::Contents-deb::DefaultEnabled "false";
+Acquire::IndexTargets::deb::Contents-deb-legacy::DefaultEnabled "false";
+EOC
     [ -n "${UBUNTU_MIRROR}" ] || exit 0
     if [ "${UBUNTU_MIRROR}" = auto ]; then
         candidates="${AUTO_MIRRORS}"
@@ -113,6 +126,7 @@ on)
     echo "apt-mirror: WARNING: no mirror answered; apt keeps archive.ubuntu.com" >&2
     ;;
 off)
+    : > "${no_contents}"
     [ -n "${UBUNTU_MIRROR}" ] || exit 0
     mv "${saved}" "${list}"
     ;;
