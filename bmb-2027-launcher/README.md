@@ -30,8 +30,8 @@ memory directly).
 | `2_Start_Lin4Neuro_CPU` (Windows, Linux), `2_Start_Lin4Neuro` (macOS) | every session, without a GPU | The same without the GPU options. |
 | `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain -w /home/brain/share -e DISPLAY=:1 bmb tmux -u new-session -A -D -s bmb`. Opening it again returns to the same screen. Refuses (and points to `2_Start_Lin4Neuro_*`) if the container is not running. Windows: opens in Windows Terminal if installed. |
 | `3_Stop_Lin4Neuro` | every session | `docker stop` (the container is removed by `--rm`), then offers to quit Docker Desktop. |
-| `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows `%USERPROFILE%\.wslconfig`, sets `memory` / `swap` in `[wsl2]`, restarts WSL. Run again to undo. |
-| `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or the share folder is on an exFAT drive | Lists `MemoryMiB`, `SwapMiB`, (Apple Silicon) `UseVirtualizationFrameworkRosetta` and `FileSharingTypeMac` = `grpcfuse` in a multi-select list; the participant picks which to change (the recommended ones are preselected, gRPC FUSE never), and Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. An item changed before is offered as "undo" instead, one by one. |
+| `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows a fixed menu, one item per run: apply the recommended settings (memory, swap), choose the amount of memory, or restore the original settings. Edits `[wsl2]` in `%USERPROFILE%\.wslconfig` and restarts WSL. |
+| `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or the share folder is on an exFAT drive | Shows a fixed menu, one item per run: apply the recommended settings (memory, swap, Rosetta), choose the amount of memory, turn on Rosetta (Apple Silicon), choose VirtioFS / gRPC FUSE, or restore the original settings. Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. |
 | `9_Update_launcher` | when a new launcher is announced | Downloads the published archive, compares `VERSION.txt`, asks, and replaces the launcher files. Points to `1_Download_Image` if the image tag changed. |
 
 What uses the GPU in the image: `bmb_20_diffusion.sh --gpu` (`eddy_cuda`),
@@ -78,12 +78,13 @@ The GPU needs, on the host:
   `4_Configure_WSL` sets `memory` to half of the RAM under 16 GB (the default,
   so Windows stays usable), otherwise RAM - 8 GB up to 32 GB
   (8 -> 4, 12 -> 6, 16 -> 8, 32 -> 24, 40+ -> 32), and `swap` to at least
-  8 GB. It never lowers either value and changes nothing else:
+  8 GB; neither is lowered by this recommended set. Another amount of memory
+  can be chosen from a list (from 16 GB of RAM, up to RAM - 4 GB). The menu
+  is the same as in `4_Configure_Docker` below:
   - every other line of an existing file is kept, and the participant's file
     is copied to `.wslconfig.bmb-backup` once, before the first change;
-  - a marker comment in `[wsl2]` records that the launcher changed it; with
-    the marker present the script only offers to undo (restore the backup,
-    or delete the file if there was none);
+  - a marker comment in `[wsl2]` records that the launcher changed it; "undo" in
+    the menu restores the backup, or deletes the file if there was none;
   - the file is written as UTF-8 without BOM - PowerShell 5.1's `Out-File`
     would write UTF-16, which WSL cannot read;
   - the change needs `wsl --shutdown`, which also stops every other WSL
@@ -98,19 +99,18 @@ The GPU needs, on the host:
   `4_Configure_Docker` edits
   `~/Library/Group Containers/group.com.docker/settings-store.json`
   (Docker Desktop 4.35+; key names checked on a real Mac on 2026-10-13):
-  `MemoryMiB` = the same target as on Windows, `SwapMiB` = 4096
+  `MemoryMiB` = the same target as on Windows (or an amount
+  chosen from a list, up to RAM - 4 GB from 16 GB of RAM), `SwapMiB` = 4096
   if smaller, and on Apple Silicon `UseVirtualizationFrameworkRosetta` =
   true - only when `UseVirtualizationFramework` is not false and Rosetta 2 is
   installed (`pgrep oahd`). `FileSharingTypeMac` = `grpcfuse` (default
-  `virtiofs`; key checked on a real Mac on 2026-12-20) is always offered but
-  never preselected: it is for share folders on exFAT (on macOS 26.6 and
+  `virtiofs`; key checked on a real Mac on 2026-12-20) is a menu item of its
+  own and not part of the recommended settings: it is for share folders on exFAT (on macOS 26.6 and
   later, VirtioFS cannot open an existing file on exFAT for writing -
   `docker-abis-2027/LOG.md` section 20); connected exFAT drives are named
-  next to it. Items are chosen in an AppleScript `choose from list`
-  (multiple selections). The value a key had before its first change is kept
-  as a `Key=value` line in `~/.bmb-docker-settings` (`Key=` if absent); an
-  item with a saved line is offered as an undo, which restores the value and
-  drops the line (the file goes with the last line). This is an internal
+  next to it. The menu is an AppleScript `choose from list` (single
+  selection) that always shows the same items: one that is already set says
+  so. `settings-store.json` is an internal
   file, not a documented interface, hence:
   - only those keys are touched; the JSON is edited with
     `lib/docker_settings.js` through `osascript -l JavaScript` (part of every
@@ -121,10 +121,13 @@ The GPU needs, on the host:
     refused while Lin4Neuro runs;
   - the original values of exactly the changed keys are saved to
     `~/.bmb-docker-settings` (the new file is moved into place only after
-    the settings were written); its presence means "changed by the
-    launcher", and each changed key is offered as an undo on the next run.
+    the settings were written); a later change of the same key does not
+    touch the saved value. "Undo" in the menu restores all of them at once
+    and removes the file.
     Restoring the keys, rather than a copy of the whole file, keeps whatever
     Docker Desktop itself changed in the meantime.
+  - after the restart the settings and the engine's memory are read back, and
+    the participant is warned if Docker Desktop did not take the new values.
   The virtual disk size (`DiskSizeMiB`) is only reported, with advice to
   raise it in the GUI: shrinking it deletes every image, and whether an
   edited value is grown in place has not been tested.

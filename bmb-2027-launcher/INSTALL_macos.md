@@ -26,7 +26,7 @@ macOS のセキュリティ機能（Gatekeeper）によってランチャーを�
    | `2_Start_Lin4Neuro.command` | 講習のたびに、解析環境を起動する |
    | `2_Use_Terminal.command` | 解析環境の起動中に、コマンドで作業するためのターミナルを開く |
    | `3_Stop_Lin4Neuro.command` | 講習のたびに、解析環境を終了する |
-   | `4_Configure_Docker.command` | 環境チェックで「メモリが足りない」「Rosetta が使われていない」と出たときに、Docker の設定を変更する（もう一度実行すると元に戻せます） |
+   | `4_Configure_Docker.command` | 環境チェックで「メモリが足りない」「Rosetta が使われていない」と出たときに、Docker の設定をメニューから変更する（「元の設定に戻す」もメニューにあります） |
    | `9_Update_launcher.command` | ランチャー自体を新しい版に更新する |
 
    ターミナルはもう閉じてかまいません。
@@ -55,12 +55,11 @@ APFS / Mac OS 拡張形式のドライブや、Mac の内蔵ディスクなら�
 
 1. Lin4Neuro を起動している場合は、`3_Stop_Lin4Neuro` で終了します。
 2. `4_Configure_Docker` をダブルクリックします。
-3. 項目の一覧で「ファイル共有 : VirtioFS → gRPC FUSE」を選んで「次へ」を押し、
-   確認で「Yes」を選びます。Docker Desktop が自動で再起動します。
-   （ほかの項目はそのままにするなら、選択を外してください。）
+3. 「ファイル共有の方式を変える」を選んで「次へ」を押し、次の画面で「gRPC FUSE」を
+   選びます。確認で「Yes」を選ぶと、Docker Desktop が自動で再起動します。
 
-元に戻すときは、`4_Configure_Docker` をもう一度実行し、
-「ファイル共有を元に戻す」を選びます。
+元に戻すときは、同じ手順で「VirtioFS」を選びます。
+（「元の設定に戻す」を選ぶと、メモリなど、ランチャーで変更したほかの項目もまとめて戻ります。）
 （Docker Desktop の Settings → General → 「Choose file sharing implementation」で
 gRPC FUSE を選んでも同じです。）
 

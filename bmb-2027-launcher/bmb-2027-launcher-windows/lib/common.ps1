@@ -194,6 +194,67 @@ function Show-Dialog {
     return [System.Windows.Forms.MessageBox]::Show($Message, $Title, $btn, $ico).ToString()
 }
 
+# Let the participant pick one item of a list. Returns its index, or $null if
+# cancelled. Windows has no ready-made dialog for this (Out-GridView is a
+# filterable table and not in every edition), hence a small form.
+function Select-FromList {
+    param(
+        [Parameter(Mandatory)][string]$Message,
+        [Parameter(Mandatory)][string[]]$Items,
+        [int]$Default = 0,
+        [string]$CancelText = 'キャンセル',
+        [string]$Title = 'BMB Lin4Neuro'
+    )
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text            = $Title
+    $form.Font            = New-Object System.Drawing.Font('Yu Gothic UI', 11)
+    $form.ClientSize      = New-Object System.Drawing.Size(600, 300)
+    $form.FormBorderStyle = 'FixedDialog'
+    $form.MaximizeBox     = $false
+    $form.MinimizeBox     = $false
+    $form.StartPosition   = 'CenterScreen'
+    $form.TopMost         = $true   # not hidden behind the console window
+
+    $label = New-Object System.Windows.Forms.Label
+    $label.Text     = $Message
+    $label.Location = New-Object System.Drawing.Point(16, 12)
+    $label.Size     = New-Object System.Drawing.Size(568, 52)
+
+    $list = New-Object System.Windows.Forms.ListBox
+    $list.Location            = New-Object System.Drawing.Point(16, 68)
+    $list.Size                = New-Object System.Drawing.Size(568, 172)
+    $list.HorizontalScrollbar = $true
+    foreach ($item in $Items) { [void]$list.Items.Add($item) }
+    $list.SelectedIndex = $Default
+
+    $ok = New-Object System.Windows.Forms.Button
+    $ok.Text         = '次へ'
+    $ok.Location     = New-Object System.Drawing.Point(344, 252)
+    $ok.Size         = New-Object System.Drawing.Size(116, 34)
+    $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+
+    $cancel = New-Object System.Windows.Forms.Button
+    $cancel.Text         = $CancelText
+    $cancel.Location     = New-Object System.Drawing.Point(468, 252)
+    $cancel.Size         = New-Object System.Drawing.Size(116, 34)
+    $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+
+    $form.Controls.AddRange([System.Windows.Forms.Control[]]@($label, $list, $ok, $cancel))
+    $form.AcceptButton  = $ok
+    $form.CancelButton  = $cancel
+    $form.ActiveControl = $list
+
+    try {
+        $result = $form.ShowDialog()
+        if ($result -eq [System.Windows.Forms.DialogResult]::OK -and $list.SelectedIndex -ge 0) {
+            return $list.SelectedIndex
+        }
+        return $null
+    } finally {
+        $form.Dispose()
+    }
+}
+
 # Ask the participant to pick the "share" folder.
 # Returns the selected path, or $null if the dialog was cancelled.
 function Select-ShareFolder {
@@ -513,7 +574,9 @@ $Script:WslConfigPath   = Join-Path $env:USERPROFILE '.wslconfig'
 # put back exactly. Absent if there was no .wslconfig to begin with.
 $Script:WslConfigBackup = Join-Path $env:USERPROFILE '.wslconfig.bmb-backup'
 # Written into [wsl2]; its presence means "changed by 4_Configure_WSL".
-$Script:WslConfigMarker = '# Set by the BMB Lin4Neuro launcher (4_Configure_WSL). Run it again to undo.'
+# Recognised by its beginning: launchers before 2026-12-27 wrote another ending.
+$Script:WslConfigMarkerStart = '# Set by the BMB Lin4Neuro launcher (4_Configure_WSL).'
+$Script:WslConfigMarker      = "$Script:WslConfigMarkerStart Run it and choose undo to restore."
 $Script:WslReservedGB   = 8   # left to Windows and the browser (RAM >= 16 GB)
 $Script:WslMaxMemoryGB  = 32  # no more than this, however much RAM there is
 $Script:WslSwapGB       = 8   # lets an 8 GB machine survive a memory peak
@@ -572,15 +635,18 @@ function Read-WslConfig {
 
 function Test-WslConfigManaged {
     if (-not (Test-Path -LiteralPath $Script:WslConfigPath)) { return $false }
-    return ([System.IO.File]::ReadAllLines($Script:WslConfigPath) -contains $Script:WslConfigMarker)
+    foreach ($line in [System.IO.File]::ReadAllLines($Script:WslConfigPath)) {
+        if ($line.StartsWith($Script:WslConfigMarkerStart)) { return $true }
+    }
+    return $false
 }
 
-# Set memory and swap in [wsl2], leaving every other line of the file as it
+# Set memory and/or swap in [wsl2] (only what is given), leaving every other line of the file as it
 # was. Creates the file or the section if needed.
 function Set-WslConfig {
     param(
-        [Parameter(Mandatory)][int]$MemoryGB,
-        [Parameter(Mandatory)][int]$SwapGB
+        [int]$MemoryGB,
+        [int]$SwapGB
     )
     $lines = New-Object System.Collections.ArrayList
     if (Test-Path -LiteralPath $Script:WslConfigPath) {
@@ -592,7 +658,9 @@ function Set-WslConfig {
         foreach ($l in [System.IO.File]::ReadAllLines($Script:WslConfigPath)) { [void]$lines.Add($l) }
     }
 
-    $values = [ordered]@{ memory = "$($MemoryGB)GB"; swap = "$($SwapGB)GB" }
+    $values = [ordered]@{}
+    if ($MemoryGB -gt 0) { $values['memory'] = "$($MemoryGB)GB" }
+    if ($SwapGB -gt 0)   { $values['swap']   = "$($SwapGB)GB" }
 
     # Find the [wsl2] section, or append one.
     $start = -1
@@ -627,8 +695,13 @@ function Set-WslConfig {
     }
 
     # Marker and missing keys go directly under the section header.
-    $pos = $lines.IndexOf($Script:WslConfigMarker)
-    if ($pos -lt 0) {
+    $pos = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ("$($lines[$i])".StartsWith($Script:WslConfigMarkerStart)) { $pos = $i; break }
+    }
+    if ($pos -ge 0) {
+        $lines[$pos] = $Script:WslConfigMarker
+    } else {
         $lines.Insert($start + 1, $Script:WslConfigMarker)
         $pos = $start + 1
     }
